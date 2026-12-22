@@ -151,6 +151,8 @@ input:focus,select:focus{outline:2px solid var(--brand-2);outline-offset:1px}
 body.locked{min-height:100vh;background:radial-gradient(800px 520px at 18% 8%,rgba(94,160,255,.30),transparent 60%),radial-gradient(700px 520px at 92% 92%,rgba(232,163,23,.26),transparent 60%),linear-gradient(135deg,#0e2250,#12306b);background-attachment:fixed}
 #authBox{box-shadow:0 30px 60px -20px rgba(0,0,0,.55);border-radius:20px;padding:28px}
 #authBox h2{font-size:20px;letter-spacing:-.01em}
+.cv{font-size:10.5px;color:var(--mu);line-height:1.35;margin-top:2px;font-weight:450}
+.nd{min-width:112px}
 @keyframes rise{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
 @keyframes grow{from{transform:scaleX(0)}to{transform:scaleX(1)}}
 @keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(214,52,42,.35)}50%{box-shadow:0 0 0 7px rgba(214,52,42,0)}}
@@ -253,7 +255,7 @@ function defaults(){
   :{n:n+' 40g',g:40,pasta:24.5,pastry:17,oven:72,wrap:100,pack:1200,aging:1.5,est:true})));
  const hd={cooker:[26,0],mixer:[16,0],enc:[20,0],oven:[10,0],aging:[4,0],wrap:[20,25],pack:[15,0],bucket:[1,4],pouch:[1,4],pcsan:[1,4]};
  const hadir={};ST.forEach(s=>hadir[s]={L:hd[s][0],P:hd[s][1]});
- return {H:420,mode:'auto',skus,hadir,
+ return {H:420,mode:'auto',pak:4,trolley:{n:2856},skus,hadir,
   lines:[{on:true,sku:0,target:0,co:0,sfKg:0,packOff:false,cfg:zeroC()},{on:true,sku:1,target:0,co:0,sfKg:0,packOff:false,cfg:zeroC()}],
   manual:{bucket:{target:3000,prod:15},pouch:{target:4000,prod:20},pcsan:{target:2000,prod:30},stok:0},
   encSpd:{w:100,r:60},
@@ -267,6 +269,12 @@ let D=defaults();
 /* ---------- model ---------- */
 const SK=l=>D.skus[D.lines[l].sku]||D.skus[0];
 const CTN=60;
+const PAK=()=>D.pak>0?D.pak:4;
+const TRL=()=>D.trolley&&D.trolley.n>0?D.trolley.n:2856;
+const batchPcs=s=>s.batch>0?s.batch:Math.round(83333*20/(s.g||20));
+const UN={cooker:'batch',mixer:'paket',enc:'paket',oven:'trolley',wrap:'batch',pack:'batch'};
+function unitPcs(l,k){const b=batchPcs(SK(l));return k==='mixer'||k==='enc'?b/PAK():k==='oven'?TRL():b}
+function convTxt(l,k,ps){const s=SK(l);return k==='cooker'?`${fmt(ps*s.pasta/1000)} kg pasta`:k==='mixer'?`${fmt(ps*s.pastry/1000)} kg pastry`:k==='pack'?`${fmt(ps/CTN)} karton`:`${fmt(ps)} pcs`}
 function stdSpd(l,s){const A=D.avail[l],sk=SK(l);if(s==='enc'){const n=A.encW+A.encR;return n>0?(A.encW*D.encSpd.w+A.encR*D.encSpd.r)/n:0}return sk[s]}
 function actSpd(l,s){const a=D.act[l][s];if(!(a.out>0&&a.m>0&&a.t>0))return 0;return (s==='pack'?a.out*CTN:a.out)/(a.m*a.t)}
 function ratio(l,s){if(!D.useAct)return 1;const st=stdSpd(l,s);if(!(st>0))return 1;if(D.actSrc==='hist'){const h=histAvg(SK(l).n,s);return h?h.act/st:1}const a=actSpd(l,s);return a>0?a/st:1}
@@ -426,10 +434,13 @@ function buildStatic(){
  $('#ovTable').innerHTML=`<thead><tr><th>Tahap</th><th>Line 1</th><th>Line 2</th></tr></thead><tbody>${MS.map(s=>`<tr><td>${LB[s]}${s==='cooker'||s==='mixer'?' (pool bersama)':''}</td>${[0,1].map(l=>`<td>${NI(`lines.${l}.cfg.${s}`,D.lines[l].cfg[s],'min="0" class="ov"')}</td>`).join('')}</tr>`).join('')}</tbody>`;
  $('#master').innerHTML=`
  <h2>Varian &amp; gramasi (kecepatan = aktual per mesin saat jalan)</h2>
- <div class="tw"><table class="lt"><thead><tr><th>Nama</th><th>Gram</th><th>Pasta<br>g/pcs</th><th>Pastry<br>g/pcs</th><th>Oven<br>pcs/mnt/oven</th><th>Wrapping<br>pcs/mnt/mesin</th><th>Packing<br>pcs/mnt/mesin</th><th>Aging<br>(jam)</th><th></th></tr></thead><tbody>
- ${D.skus.map((s,i)=>`<tr><td class="l"><input type="text" data-p="skus.${i}.n" value="${esc(s.n)}"></td><td>${NI(`skus.${i}.g`,s.g,'min="1"')}</td><td>${NI(`skus.${i}.pasta`,s.pasta,'min="0" step="0.5"')}</td><td>${NI(`skus.${i}.pastry`,s.pastry,'min="0" step="0.5"')}</td><td>${NI(`skus.${i}.oven`,s.oven,'min="0"')}</td><td>${NI(`skus.${i}.wrap`,s.wrap,'min="0"')}</td><td>${NI(`skus.${i}.pack`,s.pack,'min="0"')}</td><td>${NI(`skus.${i}.aging`,s.aging,'min="0" step="0.5"')}</td><td class="estc" data-i="${i}"></td></tr>`).join('')}
+ <div class="tw"><table class="lt"><thead><tr><th>Nama</th><th>Gram</th><th>Pasta<br>g/pcs</th><th>Pastry<br>g/pcs</th><th>Oven<br>pcs/mnt/oven</th><th>Wrapping<br>pcs/mnt/mesin</th><th>Packing<br>pcs/mnt/mesin</th><th>Aging<br>(jam)</th><th>Pcs per<br>batch</th><th></th></tr></thead><tbody>
+ ${D.skus.map((s,i)=>`<tr><td class="l"><input type="text" data-p="skus.${i}.n" value="${esc(s.n)}"></td><td>${NI(`skus.${i}.g`,s.g,'min="1"')}</td><td>${NI(`skus.${i}.pasta`,s.pasta,'min="0" step="0.5"')}</td><td>${NI(`skus.${i}.pastry`,s.pastry,'min="0" step="0.5"')}</td><td>${NI(`skus.${i}.oven`,s.oven,'min="0"')}</td><td>${NI(`skus.${i}.wrap`,s.wrap,'min="0"')}</td><td>${NI(`skus.${i}.pack`,s.pack,'min="0"')}</td><td>${NI(`skus.${i}.aging`,s.aging,'min="0" step="0.5"')}</td><td>${NI(`skus.${i}.batch`,batchPcs(s),'min="1" step="100" style="width:92px"')}</td><td class="estc" data-i="${i}"></td></tr>`).join('')}
  </tbody></table></div>
- <p class="mut">Produk manual hanya memakai SKU bergramasi 20 g (kolom Gram = 20).</p>
+ <p class="mut">Produk manual hanya memakai SKU bergramasi 20 g (kolom Gram = 20). Pcs per batch 20 g = 83.333 sesuai BR; nilai 40 g masih estimasi.</p>
+ <h2 style="margin-top:12px">Satuan &amp; konversi</h2>
+ <div class="row"><label class="f"><span>Paket per batch (1 paket = 1 adonan mixer)</span>${NI('pak',PAK(),'min="1"')}</label><label class="f"><span>Pcs per trolley (34 loyang × 84 pcs)</span>${NI('trolley.n',TRL(),'min="1"')}</label></div>
+ <p class="mut">Cooker, wrapping, dan packing dalam batch. Mixer dan encrusting dalam paket. Oven dalam trolley. Konversi pcs, kg, dan karton tampil kecil di bawah angka utama.</p>
  <h2 style="margin-top:12px">Kecepatan encrusting per mesin (pcs/mnt)</h2>
  <div class="row"><label class="f"><span>Wheilong</span>${NI('encSpd.w',D.encSpd.w,'min="0"')}</label><label class="f"><span>Rheon</span>${NI('encSpd.r',D.encSpd.r,'min="0"')}</label></div>
  <h2 style="margin-top:12px">Cooker &amp; mixer (pool bersama kedua line)</h2>
@@ -508,11 +519,11 @@ document.addEventListener('click',async e=>{
 });
 async function saveMaster(){
  const msg=$('#masterMsg');
- const data={skus:D.skus,pool:D.pool,avail:D.avail,encSpd:D.encSpd,mp:D.mp};
+ const data={skus:D.skus,pool:D.pool,avail:D.avail,encSpd:D.encSpd,mp:D.mp,pak:D.pak,trolley:D.trolley};
  const {error}=await SB.from('app_settings').upsert({id:1,data,updated_at:new Date().toISOString()});
  msg.textContent=error?'Gagal menyimpan: '+error.message:'Data master tersimpan.';
 }
-function applyMaster(m){if(!m)return;['skus','pool','avail','encSpd','mp'].forEach(k=>{if(m[k]!==undefined)D[k]=m[k]})}
+function applyMaster(m){if(!m)return;['skus','pool','avail','encSpd','mp','pak','trolley'].forEach(k=>{if(m[k]!==undefined)D[k]=m[k]})}
 async function loadUsers(){
  const {data,error}=await SB.from('profiles').select('id,email,role,approved,created_at').order('created_at');
  const el=$('#userList');if(error){el.textContent='Gagal memuat pengguna: '+error.message;return}
@@ -606,7 +617,7 @@ function renderSummary(C,M,ev,N,plan,reasons,kg,need,have){
  const tl=topLoss(),pct=have>0?Math.min(100,need/have*100):0;
  const bns=D.lines.map((L,l)=>L.on?`Line ${l+1}: ${LB[ev.Ls[l].bn]||'-'}`:null).filter(Boolean);
  $('#kpis').innerHTML=`
- <div class="kpi k1"><i class="ki"><svg class="ti" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 8l-9-5-9 5v8l9 5 9-5zM3 8l9 5 9-5M12 13v8"/></svg></i><small>Estimasi output per shift</small><b>${fmt(ev.totalPcs)} pcs</b><span class="s">≈ ${fmt(ev.packPcs/CTN)} karton di packing · manual ${fmt(ev.manualPcs)} pcs · ${fmt(kg)} kg</span></div>
+ <div class="kpi k1"><i class="ki"><svg class="ti" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 8l-9-5-9 5v8l9 5 9-5zM3 8l9 5 9-5M12 13v8"/></svg></i><small>Estimasi output per shift</small><b>${fmt(ev.totalPcs)} pcs</b><span class="s">${fmt(D.lines.reduce((a,L,l)=>a+(L.on?ev.Ls[l].outPcs/batchPcs(SK(l)):0),0),1)} batch · ≈ ${fmt(ev.packPcs/CTN)} karton di packing · manual ${fmt(ev.manualPcs)} pcs · ${fmt(kg)} kg</span></div>
  <div class="kpi k2"><i class="ki"><svg class="ti" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h18l-7 9v6l-4 2v-8z"/></svg></i><small>Bottleneck</small><b style="font-size:19px">${bns.length?bns.map(esc).join('<br>'):'-'}</b><span class="s">Proses yang membatasi output</span></div>
  <div class="kpi k3"><i class="ki"><svg class="ti" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6M17 11a3 3 0 100-6M21 20c0-2.6-1.7-4.8-4-5.6"/></svg></i><small>Man power dibutuhkan / hadir</small><b class="${plan.ok?'good':'bad'}">${fmt(need)} / ${fmt(have)}</b><div class="kbar"><i class="${plan.ok?'':'x'}" style="width:${pct}%"></i></div><span class="s">${plan.ok?'Cukup untuk rencana ini':`Kurang ${plan.short} orang`}</span></div>
  <div class="kpi k4"><i class="ki"><svg class="ti" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7l6 6 4-4 8 8M21 11v6h-6"/></svg></i><small>Loss capacity terbesar</small><b class="${tl&&tl.loss>15?'bad':''}">${tl?fmt(tl.loss,1)+'%':'-'}</b><span class="s">${tl?esc(tl.label)+' · '+tl.src:'Belum ada data aktual'}</span></div>`;
@@ -614,10 +625,10 @@ function renderSummary(C,M,ev,N,plan,reasons,kg,need,have){
  D.lines.forEach((L,l)=>{
   if(!L.on){f+=`<div class="panel fl"><div class="flh"><b>Line ${l+1}</b><span>tidak aktif</span></div></div>`;return}
   const x=ev.Ls[l],s=SK(l),fin=FS.map(k=>x.stage[k]).filter(isFinite),mx=Math.max(...fin,1);
-  f+=`<div class="panel fl"><div class="flh"><b>Line ${l+1} · ${esc(s.n)}</b><span>${fmt(x.outPcs)} pcs/shift · ${fmt(x.packOut*x.caps.Heff/CTN)} karton</span></div><div class="flow">`
+  f+=`<div class="panel fl"><div class="flh"><b>Line ${l+1} · ${esc(s.n)}</b><span>${fmt(x.outPcs/batchPcs(s),1)} batch · ${fmt(x.outPcs)} pcs/shift · ${fmt(x.packOut*x.caps.Heff/CTN)} karton</span></div><div class="flow">`
   +FS.map(k=>{const v=x.stage[k],inf=!isFinite(v),bn=k===x.bn;
     const m=k==='aging'?'kapasitas rak':(k==='pack'&&L.packOff)?'mati':`${C[l][k]} mesin`;
-    return `<div class="nd${bn?' bn':''}">${bn?'<span class="tag">Bottleneck</span>':''}<div class="n">${LB[k]}</div><div class="v">${inf?'–':fmt(v,0)}</div><div class="u">pcs/menit</div><div class="m">${m}</div><div class="bb"><i style="width:${inf?100:v/mx*100}%"></i></div></div>`}).join('<div class="ar">›</div>')
+    return `<div class="nd${bn?' bn':''}">${bn?'<span class="tag">Bottleneck</span>':''}<div class="n">${LB[k]}</div><div class="v">${inf?'–':UN[k]?fmt(v*x.caps.Heff/unitPcs(l,k),1):fmt(v,0)}</div><div class="u">${UN[k]?UN[k]+'/shift':'pcs/menit'}</div><div class="m">${m}</div>${inf||!UN[k]?'':`<div class="cv">≈ ${fmt(v,0)} pcs/mnt</div><div class="cv">${convTxt(l,k,v*x.caps.Heff)}</div>`}<div class="bb"><i style="width:${inf?100:v/mx*100}%"></i></div></div>`}).join('<div class="ar">›</div>')
   +'</div></div>';
  });
  $('#flow').innerHTML=f;
@@ -637,10 +648,10 @@ function render(C,M,ev,N,plan,reasons,warn){
   const rows=[['cooker',`${C[l].cooker} <span class="mut">(pool ${C.reduce((a,c)=>a+c.cooker,0)}/${D.pool.cooker.n})</span>`],['mixer',`${C[l].mixer} <span class="mut">(pool ${C.reduce((a,c)=>a+c.mixer,0)}/${D.pool.mixer.n})</span>`],['enc',`${C[l].enc}/${D.avail[l].encW+D.avail[l].encR}`],['oven',`${C[l].oven}/${D.avail[l].oven}`],['aging','rak'],['wrap',`${C[l].wrap}/${D.avail[l].wrap}`],['pack',L.packOff?'mati':`${C[l].pack}/${D.avail[l].pack}`]];
   const sfK=Math.max(0,x.outPcs*s.pasta/1000-L.sfKg),pas=x.outPcs*s.pastry/1000;
   h+=`<div class="panel"><div class="row" style="margin-bottom:6px"><h2 style="margin:0">Line ${l+1}: ${esc(s.n)}</h2><span class="pill p-bn">Bottleneck: ${LB[x.bn]||'-'} (${fmt(x.mn,1)} pcs/mnt)</span><span class="mut">${fmt(x.T,1)} pcs/mnt × ${fmt(x.caps.Heff)} menit = <b>${fmt(x.outPcs)} pcs</b> (packing ${fmt(x.packOut*x.caps.Heff)}, manual ${fmt(x.share*x.caps.Heff)})</span></div>
-  <div class="tw"><table class="lt"><thead><tr><th>Tahap</th><th>Mesin jalan</th><th>Kapasitas<br>(pcs/mnt)</th><th class="l" style="min-width:90px"></th><th>Status</th></tr></thead><tbody>
-  ${rows.map(([k,c])=>{const v=x.stage[k],isBn=k===x.bn,inf=!isFinite(v);return `<tr><td>${LB[k]}${k==='pack'&&x.share>0?' <span class="mut">(+ manual)</span>':''}</td><td>${c}</td><td>${inf?'-':fmt(v,1)}</td><td class="l">${inf?'':bar(v,mx,isBn)}</td><td>${isBn?'<span class="pill p-bn">bottleneck</span>':inf?'<span class="pill p-mu">tidak membatasi</span>':`<span class="pill p-ok">+${fmt((v/x.mn-1)*100)}%</span>`}</td></tr>`}).join('')}
+  <div class="tw"><table class="lt"><thead><tr><th>Tahap</th><th>Mesin jalan</th><th>Kapasitas<br>per shift</th><th class="l" style="min-width:90px"></th><th>Status</th></tr></thead><tbody>
+  ${rows.map(([k,c])=>{const v=x.stage[k],isBn=k===x.bn,inf=!isFinite(v);return `<tr><td>${LB[k]}${k==='pack'&&x.share>0?' <span class="mut">(+ manual)</span>':''}</td><td>${c}</td><td>${inf?'-':UN[k]?`${fmt(v*x.caps.Heff/unitPcs(l,k),1)} <span class="mut">${UN[k]}</span><div class="cv">≈ ${fmt(v,1)} pcs/mnt · ${convTxt(l,k,v*x.caps.Heff)}</div>`:fmt(v,1)+' <span class="mut">pcs/mnt</span>'}</td><td class="l">${inf?'':bar(v,mx,isBn)}</td><td>${isBn?'<span class="pill p-bn">bottleneck</span>':inf?'<span class="pill p-mu">tidak membatasi</span>':`<span class="pill p-ok">+${fmt((v/x.mn-1)*100)}%</span>`}</td></tr>`}).join('')}
   </tbody></table></div>
-  <p class="mut" style="margin:6px 0 0">Kebutuhan SF pasta ≈ <b>${fmt(sfK)} kg</b> (≈ ${fmt(Math.ceil(sfK/(D.pool.cooker.batch*D.pool.cooker.yield/100-1e-9)||0))} batch cooker, stok awal ${fmt(L.sfKg)} kg sudah dikurangi); pastry ≈ <b>${fmt(pas)} kg</b> (≈ ${fmt(Math.ceil(pas/(D.pool.mixer.batch*D.pool.mixer.yield/100-1e-9)||0))} batch mixer). ${reasonText(reasons[l])}</p></div>`;
+  <p class="mut" style="margin:6px 0 0">Kebutuhan SF pasta ≈ <b>${fmt(sfK)} kg</b> (≈ ${fmt(Math.ceil(sfK/(D.pool.cooker.batch*D.pool.cooker.yield/100-1e-9)||0))} muatan cooker (2 muatan = 1 batch), stok awal ${fmt(L.sfKg)} kg sudah dikurangi); pastry ≈ <b>${fmt(pas)} kg</b> (≈ ${fmt(Math.ceil(pas/(D.pool.mixer.batch*D.pool.mixer.yield/100-1e-9)||0))} paket mixer). ${reasonText(reasons[l])}</p></div>`;
  });
  // MP table
  const R=plan.R,mv=plan.moves;
