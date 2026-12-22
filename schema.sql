@@ -4,12 +4,16 @@
 create table public.profiles (
   id uuid primary key references auth.users(id) on delete cascade,
   email text,
-  role text not null default 'leader' check (role in ('admin','leader')),
+  role text not null default 'leader' check (role in ('dev','admin','leader')),
   approved boolean not null default false,
   area text check (area in ('cooker','mixer','enc','oven','wrap','pack')),
+  nik text,
+  nama text,
+  rejected boolean not null default false,
   created_at timestamptz not null default now()
 );
 alter table public.profiles enable row level security;
+create unique index profiles_nik_key on public.profiles (nik) where nik is not null;
 
 create schema if not exists private;
 grant usage on schema private to authenticated;
@@ -18,9 +22,16 @@ create function private.is_approved() returns boolean
 language sql stable security definer set search_path = '' as $$
   select exists (select 1 from public.profiles where id = (select auth.uid()) and approved)
 $$;
+-- dev = admin developer (semua hak). admin = admin produksi (input dan revisi data). leader = isi areanya sendiri.
+create function private.is_dev() returns boolean
+language sql stable security definer set search_path = '' as $$
+  select exists (select 1 from public.profiles where id = (select auth.uid()) and approved and role = 'dev')
+$$;
+revoke execute on function private.is_dev() from public, anon;
+grant execute on function private.is_dev() to authenticated;
 create function private.is_admin() returns boolean
 language sql stable security definer set search_path = '' as $$
-  select exists (select 1 from public.profiles where id = (select auth.uid()) and approved and role = 'admin')
+  select exists (select 1 from public.profiles where id = (select auth.uid()) and approved and role in ('admin','dev'))
 $$;
 revoke execute on function private.is_approved() from public, anon;
 revoke execute on function private.is_admin() from public, anon;
@@ -30,21 +41,23 @@ grant execute on function private.is_admin() to authenticated;
 -- Pendaftar pertama otomatis menjadi admin dan disetujui. Pendaftar berikutnya menunggu persetujuan admin.
 create function public.handle_new_user() returns trigger
 language plpgsql security definer set search_path = '' as $$
-declare first_user boolean;
+declare first_user boolean; v_nik text; v_nama text;
 begin
   select not exists (select 1 from public.profiles) into first_user;
-  insert into public.profiles (id, email, role, approved)
-  values (new.id, new.email, case when first_user then 'admin' else 'leader' end, first_user);
+  v_nik := nullif(left(trim(coalesce(new.raw_user_meta_data->>'nik','')), 32), '');
+  v_nama := nullif(left(trim(coalesce(new.raw_user_meta_data->>'nama','')), 80), '');
+  insert into public.profiles (id, email, role, approved, nik, nama)
+  values (new.id, new.email, case when first_user then 'dev' else 'leader' end, first_user, v_nik, v_nama);
   return new;
 end $$;
 revoke execute on function public.handle_new_user() from public, anon, authenticated;
 create trigger on_auth_user_created after insert on auth.users
   for each row execute function public.handle_new_user();
 
-create policy "baca profil sendiri atau admin" on public.profiles
-  for select to authenticated using (id = (select auth.uid()) or private.is_admin());
-create policy "admin ubah profil" on public.profiles
-  for update to authenticated using (private.is_admin()) with check (private.is_admin());
+create policy "baca profil sendiri atau dev" on public.profiles
+  for select to authenticated using (id = (select auth.uid()) or private.is_dev());
+create policy "dev ubah profil" on public.profiles
+  for update to authenticated using (private.is_dev()) with check (private.is_dev());
 
 -- Area leader: hanya admin yang bisa mengubah profil, jadi leader tidak bisa mengganti area atau perannya sendiri.
 create function private.my_area() returns text
@@ -73,8 +86,8 @@ create policy "admin tambah rencana" on public.day_plan
   for insert to authenticated with check (private.is_admin());
 create policy "admin ubah rencana" on public.day_plan
   for update to authenticated using (private.is_admin()) with check (private.is_admin());
-create policy "admin hapus rencana" on public.day_plan
-  for delete to authenticated using (private.is_admin());
+create policy "dev hapus rencana" on public.day_plan
+  for delete to authenticated using (private.is_dev());
 
 -- Isian per area per shift per line: absen, mesin jalan (awal shift) dan hasil produksi (akhir shift).
 -- Semua user disetujui boleh membaca, tetapi menulis hanya untuk areanya sendiri (admin semua area).
@@ -100,8 +113,8 @@ create policy "isi area sendiri atau admin" on public.shift_area
 create policy "ubah area sendiri atau admin" on public.shift_area
   for update to authenticated using (private.is_admin() or (private.is_approved() and area = private.my_area()))
   with check (private.is_admin() or (private.is_approved() and area = private.my_area()));
-create policy "admin hapus isian" on public.shift_area
-  for delete to authenticated using (private.is_admin());
+create policy "dev hapus isian" on public.shift_area
+  for delete to authenticated using (private.is_dev());
 
 create table public.app_settings (
   id int primary key check (id = 1),
@@ -112,7 +125,11 @@ create table public.app_settings (
 alter table public.app_settings enable row level security;
 create policy "user disetujui baca master" on public.app_settings
   for select to authenticated using (private.is_approved());
-create policy "admin tambah master" on public.app_settings
-  for insert to authenticated with check (private.is_admin());
-create policy "admin ubah master" on public.app_settings
-  for update to authenticated using (private.is_admin()) with check (private.is_admin());
+create policy "dev tambah master" on public.app_settings
+  for insert to authenticated with check (private.is_dev());
+create policy "dev ubah master" on public.app_settings
+  for update to authenticated using (private.is_dev()) with check (private.is_dev());
+
+-- Stasiun manual dan stok awal (Des 2026)
+alter table public.day_plan add column if not exists manual jsonb;   -- {bucket:{tb,mp},pouch:{..},pcsan:{..}} pada baris line 1
+alter table public.shift_area add column if not exists extra jsonb;   -- {sa:{pa|ga}} stok awal; {man:{bucket,pouch,pcsan}} orang hadir (area pack, line 1)
