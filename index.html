@@ -101,6 +101,7 @@ summary{cursor:pointer;font-weight:600;font-size:14px}
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.chip{background:var(--soft);border:1px solid var(--ln);border-radius:99px;padding:3px 10px;font-size:12px}
 @media(max-width:820px){.grid2{grid-template-columns:1fr}.flow{flex-wrap:wrap;gap:8px}.ar{display:none}.nd{min-width:46%}}
 body.locked .wrap{display:none}
+#toast{position:fixed;left:50%;bottom:22px;transform:translate(-50%,30px);opacity:0;pointer-events:none;z-index:99;max-width:92vw;padding:12px 18px;border-radius:14px;font-weight:650;font-size:14px;color:#fff;background:#157347;box-shadow:0 10px 30px rgba(0,0,0,.35);transition:.25s;display:flex;gap:8px;align-items:center}#toast.show{opacity:1;transform:translate(-50%,0)}#toast.bad{background:#b3261e}
 #authBox{display:none;max-width:400px;margin:12vh auto;padding:24px;background:var(--card);border:1px solid var(--ln);border-radius:16px;box-shadow:var(--sh)}
 body.locked #authBox{display:block}
 #authBox input{display:block;width:100%;margin:8px 0;padding:10px;border:1px solid var(--ln);border-radius:10px;background:var(--soft);color:var(--tx);font:inherit}
@@ -616,6 +617,7 @@ const isDev=()=>!!(ME&&ME.role==='dev');
 const ROLEN={dev:'admin developer',admin:'admin produksi',leader:'leader'};
 const editArea=()=>isAdmin()?(D.areaSel||'cooker'):((ME&&ME.area)||'');
 const canEdit=()=>isAdmin()||!!(ME&&ME.area);
+let _tt;function toast(t,bad){let e=document.getElementById('toast');if(!e){e=document.createElement('div');e.id='toast';e.setAttribute('role','status');document.body.appendChild(e)}e.className=bad?'bad':'';e.textContent=(bad?'✕ ':'✓ ')+t;void e.offsetWidth;e.classList.add('show');clearTimeout(_tt);_tt=setTimeout(()=>e.classList.remove('show'),bad?5000:3200)}
 function SV(l,s){const x=D.st0||(D.st0=[{},{}]),o=x[l]||(x[l]={});return o[s]||(o[s]={l:0,p:0,mesin:0,w:0,r:0})}
 function needOf(s,mesin){const m=D.mp[s]||{lo:0,la:0,fo:0,fa:0};let o=m.lo*mesin+m.fo,a=m.la*mesin+m.fa;if(s==='oven'&&D.mp.aging){const g=D.mp.aging;o+=g.lo*mesin+g.fo;a+=g.la*mesin+g.fa}return {o:Math.ceil(o-1e-9),a:Math.ceil(a-1e-9)}}
 function planInfo(){
@@ -738,16 +740,16 @@ async function savePlan(){
  const man={};MAN.forEach(k=>{man[k]={tb:+D.manual[k].tb||0,mp:+D.mplan[k].mp||0}});
  const rows=[0,1].map(l=>({work_date:D.actDate,line:l+1,sku:SK(l).n,tgt_ctn:D.lines[l].tgtCtn||0,jam_kerja:D.jk,jam_istirahat:D.ji,manual:l===0?man:null,updated_at:new Date().toISOString()}));
  const {error}=await SB.from('day_plan').upsert(rows,{onConflict:'work_date,line'});
- if(error){msg.textContent='Gagal menyimpan: '+error.message;return}
- await loadHist();$('#planMsg').textContent=`Rencana ${D.actDate} tersimpan.`;
+ if(error){msg.textContent='Gagal menyimpan: '+error.message;toast('Gagal menyimpan: '+error.message,1);return}
+ await loadHist();$('#planMsg').textContent=`Rencana ${D.actDate} tersimpan.`;toast(`Rencana ${D.actDate} tersimpan`);
 }
 async function saveStart(){
  const msg=$('#startMsg'),A=editArea();if(!guard(msg))return;
  if(!A||!canEdit()){msg.textContent='Area Anda belum ditentukan admin.';return}
  const rows=[0,1].map(l=>{const v=SV(l,A),K=STK(l);const ex=A==='mixer'?{sa:{pa:+K.pa||0}}:A==='oven'?{sa:{ga:+K.ga||0}}:A==='enc'?{enc:{w:+v.w||0,r:+v.r||0}}:A==='wrap'?{wrap:{f:+v.w||0,b:+v.r||0}}:A==='pack'&&l===0?{man:Object.fromEntries(MAN.map(k=>[k,+D.manH[k]||0]))}:{};return {work_date:D.actDate,shift:+D.actShift,line:l+1,area:A,hadir_l:v.l||0,hadir_p:v.p||0,mesin:A==='enc'?((+v.w||0)+(+v.r||0)):A==='wrap'?(+v.w||0):(v.mesin||0),extra:ex,updated_at:new Date().toISOString()}});
  const {error}=await SB.from('shift_area').upsert(rows,{onConflict:'work_date,shift,line,area'});
- if(error){msg.textContent='Gagal menyimpan: '+error.message;return}
- await loadHist();$('#startMsg').textContent=`Awal shift ${LB[A]} tersimpan (${D.actDate}, shift ${D.actShift}).`;
+ if(error){msg.textContent='Gagal menyimpan: '+error.message;toast('Gagal menyimpan: '+error.message,1);return}
+ await loadHist();$('#startMsg').textContent=`Awal shift ${LB[A]} tersimpan (${D.actDate}, shift ${D.actShift}).`;toast(`Awal shift ${LB[A]} tersimpan`);
 }
 async function saveEnd(){
  const msg=$('#histMsg'),A=editArea();if(!guard(msg))return;
@@ -764,8 +766,8 @@ async function saveEnd(){
   if(MAN.some(k=>man[k]>0)){let r0=rows.find(r=>r.line===1);if(!r0){r0={work_date:D.actDate,shift:+D.actShift,line:1,area:A,res:{sku:SK(0).n,out:0,m:0,t:0,std:0},updated_at:new Date().toISOString()};rows.unshift(r0)}r0.res.man=man}}
  if(!rows.length){msg.textContent='Isi output, mesin jalan, dan menit jalan dulu.';return}
  const {error}=await SB.from('shift_area').upsert(rows,{onConflict:'work_date,shift,line,area'});
- if(error){msg.textContent='Gagal menyimpan: '+error.message;return}
- await loadHist();$('#histMsg').textContent=`Hasil ${LB[A]} tersimpan (${D.actDate}, shift ${D.actShift}).`;
+ if(error){msg.textContent='Gagal menyimpan: '+error.message;toast('Gagal menyimpan: '+error.message,1);return}
+ await loadHist();$('#histMsg').textContent=`Hasil ${LB[A]} tersimpan (${D.actDate}, shift ${D.actShift}).`;toast(`Hasil ${LB[A]} tersimpan`);
 }
 async function loadHist(){
  const [a,b]=await Promise.all([SB.from('shift_area').select('work_date,shift,line,area,hadir_l,hadir_p,mesin,res').order('work_date',{ascending:false}).limit(4000),SB.from('day_plan').select('work_date,line,sku,tgt_ctn,jam_kerja,jam_istirahat').order('work_date',{ascending:false}).limit(500)]);
@@ -806,7 +808,7 @@ async function saveMaster(){
  const msg=$('#masterMsg');
  const data={skus:D.skus,pool:D.pool,avail:D.avail,encSpd:D.encSpd,bundSpd:D.bundSpd,mp:D.mp,pak:D.pak,trolley:D.trolley};
  const {error}=await SB.from('app_settings').upsert({id:1,data,updated_at:new Date().toISOString()});
- msg.textContent=error?'Gagal menyimpan: '+error.message:'Data master tersimpan.';
+ msg.textContent=error?'Gagal menyimpan: '+error.message:'Data master tersimpan.';toast(error?'Gagal menyimpan: '+error.message:'Data master tersimpan',!!error);
 }
 function applyMaster(m){if(!m)return;['skus','pool','avail','encSpd','bundSpd','mp','pak','trolley'].forEach(k=>{if(m[k]!==undefined)D[k]=m[k]})}
 async function loadUsers(){
