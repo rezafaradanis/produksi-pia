@@ -280,9 +280,9 @@ body.isleader #planPanel{display:none}
  <button type="button" data-t="histori"><svg class="ti" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3v18h18M7 15l4-5 3 3 5-7"/></svg>Histori</button>
  <button type="button" data-t="atur"><svg class="ti" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg>Pengaturan</button>
 </nav>
+<div class="row" id="gF" style="margin:6px 0 10px;align-items:flex-end"></div>
 
 <section class="tab" data-t="ringkas">
- <div class="row" id="realF" style="margin:4px 0 8px;align-items:flex-end"></div>
  <div class="kpis" id="real" style="grid-template-columns:repeat(auto-fit,minmax(300px,1fr))"></div>
  <div class="kpis" id="kpis"></div>
  <div id="flow"></div>
@@ -319,8 +319,8 @@ body.isleader #planPanel{display:none}
 
 <section class="tab" data-t="aktual" hidden>
  <div class="panel"><h2>Shift</h2>
-  <div class="row"><label class="f"><span>Tanggal</span><input type="date" data-p="actDate" id="actDate"></label>
-   <label class="f"><span>Shift</span><select data-p="actShift" data-n="1" id="actShift"><option value="1">1</option><option value="2">2</option><option value="3">3</option></select></label>
+  <div class="row"><label class="f" hidden><span>Tanggal</span><input type="date" data-p="actDate" id="actDate"></label>
+   <label class="f" hidden><span>Shift</span><select data-p="actShift" data-n="1" id="actShift"><option value="1">1</option><option value="2">2</option><option value="3">3</option></select></label>
    <label class="f" id="areaWrap"><span>Area yang diisi</span><select data-p="areaSel" id="areaSel"><option value="cooker">Cooker</option><option value="mixer">Mixer</option><option value="enc">Encrusting</option><option value="oven">Oven dan aging</option><option value="wrap">Wrapping</option><option value="pack">Packing</option></select></label>
    <button type="button" id="reload" class="btn">Muat ulang</button></div>
   <p class="mut" style="margin:8px 0 0" id="roleMsg"></p>
@@ -354,7 +354,7 @@ body.isleader #planPanel{display:none}
 <section class="tab" data-t="histori" hidden>
  <div class="panel"><h2>Rekap harian</h2>
   <p class="mut" style="margin:0 0 10px">Jumlah semua shift pada tanggal yang dipilih, dibandingkan dengan target hari.</p>
-  <div class="row" style="margin-bottom:10px"><label class="f"><span>Tanggal</span><input type="date" data-p="recapDate" id="recapDate"></label></div>
+  <div class="row" style="margin-bottom:10px;display:none"><label class="f"><span>Tanggal</span><input type="date" data-p="recapDate" id="recapDate"></label></div>
   <div id="recapOut"></div>
  </div>
  <div class="panel"><h2>Loss capacity rata-rata (histori)</h2>
@@ -403,7 +403,7 @@ function defaults(){
   manual:{bucket:{tb:0.04,prod:15},pouch:{tb:0.05,prod:20},pcsan:{tb:0.02,prod:30},stokB:0},mplan:{bucket:{mp:15},pouch:{mp:0},pcsan:{mp:0}},mpArea:{cooker:0,mixer:0,enc:0,oven:0,wrap:0,pack:0},manH:{bucket:0,pouch:0,pcsan:0},manOc:{bucket:0,pouch:0,pcsan:0},manO:{bucket:0,pouch:0,pcsan:0},
   encSpd:{w:100,r:60},bundSpd:100,
   pool:{cooker:{n:20,batch:500,cycle:150,yield:95},mixer:{n:8,batch:187.5,cycle:55,yield:95}},
-  mpM:{1:{a:{},m:{}},2:{a:{},m:{}},3:{a:{},m:{}}},dayTg:[0,0],dayMan:{bkc:0,bkk:0,pouch:0,pcsan:0},dayOn:{1:true,2:true,3:true},dayType:{1:'normal',2:'normal',3:'normal'},act:[0,1].map(()=>({enc:{q:0,m:0,t:420},oven:{q:0,m:0,t:420},wrap:{q:0,m:0,t:420},pack:{q:0,m:0,t:420}})),useAct:false,actSrc:'input',actShift:1,actDate:(()=>{const d=new Date(),z=n=>String(n).padStart(2,'0');return d.getFullYear()+'-'+z(d.getMonth()+1)+'-'+z(d.getDate())})(),
+  mpM:{1:{a:{},m:{}},2:{a:{},m:{}},3:{a:{},m:{}}},realShift:'all',dayTg:[0,0],dayMan:{bkc:0,bkk:0,pouch:0,pcsan:0},dayOn:{1:true,2:true,3:true},dayType:{1:'normal',2:'normal',3:'normal'},act:[0,1].map(()=>({enc:{q:0,m:0,t:420},oven:{q:0,m:0,t:420},wrap:{q:0,m:0,t:420},pack:{q:0,m:0,t:420}})),useAct:false,actSrc:'input',actShift:1,actDate:(()=>{const d=new Date(),z=n=>String(n).padStart(2,'0');return d.getFullYear()+'-'+z(d.getMonth()+1)+'-'+z(d.getDate())})(),
   avail:[{encW:8,encR:18,oven:13,wrap:14,bund:14,pack:1,rack:239904},{encW:4,encR:13,oven:12,wrap:14,bund:14,pack:1,rack:239904}],
   mp:{cooker:{lo:0.5,la:0,fo:8,fa:0},mixer:{lo:1,la:0,fo:2,fa:0},enc:{lo:0.5,la:0,fo:1,fa:0},oven:{lo:0.25,la:0,fo:2,fa:0},aging:{lo:0,la:0,fo:2,fa:0},wrap:{lo:0.7143,la:0.7143,fo:0,fa:2.5},pack:{lo:0,la:0,fo:7.5,fa:0}}};
 }
@@ -628,11 +628,13 @@ function buildStatic(){
  <p class="mut"><span class="est">estimasi</span> hilang dari baris varian setelah Anda mengubah salah satu angkanya.</p>`;
  fillSkuOptions();updEst();buildAll();
 }
-const isAdmin=()=>!!(ME&&(ME.role==='admin'||ME.role==='dev'));
-const isDev=()=>!!(ME&&ME.role==='dev');
+let VIEW=null;try{const v=JSON.parse(sessionStorage.getItem('view')||'null');if(v&&v.role)VIEW=v}catch(e){}
+const eRole=()=>ME?(ME.role==='dev'&&VIEW?VIEW.role:ME.role):null,eArea=()=>ME?(ME.role==='dev'&&VIEW&&VIEW.role==='leader'?(VIEW.area||''):(ME.area||'')):'';
+const isAdmin=()=>{const r=eRole();return r==='admin'||r==='dev'};
+const isDev=()=>eRole()==='dev';
 const ROLEN={dev:'admin developer',admin:'admin produksi',leader:'leader'};
-const editArea=()=>isAdmin()?(D.areaSel||'cooker'):((ME&&ME.area)||'');
-const canEdit=()=>isAdmin()||!!(ME&&ME.area);
+const editArea=()=>isAdmin()?(D.areaSel||'cooker'):eArea();
+const canEdit=()=>isAdmin()||!!eArea();
 let _tt;function toast(t,bad){let e=document.getElementById('toast');if(!e){e=document.createElement('div');e.id='toast';e.setAttribute('role','status');document.body.appendChild(e)}e.className=bad?'bad':'';e.textContent=(bad?'✕ ':'✓ ')+t;void e.offsetWidth;e.classList.add('show');clearTimeout(_tt);_tt=setTimeout(()=>e.classList.remove('show'),bad?5000:3200)}
 function SV(l,s){const x=D.st0||(D.st0=[{},{}]),o=x[l]||(x[l]={});return o[s]||(o[s]={l:0,p:0,mesin:0,w:0,r:0})}
 function needOf(s,mesin){const m=D.mp[s]||{lo:0,la:0,fo:0,fa:0};let o=m.lo*mesin+m.fo,a=m.la*mesin+m.fa;if(s==='oven'&&D.mp.aging){const g=D.mp.aging;o+=g.lo*mesin+g.fo;a+=g.la*mesin+g.fa}return {o:Math.ceil(o-1e-9),a:Math.ceil(a-1e-9)}}
@@ -648,13 +650,13 @@ function planInfo(){
  const dm=$('#dsM');if(dm){const q={bkc:splitVal(D.dayMan.bkc),bkk:splitVal(D.dayMan.bkk),pouch:splitVal(D.dayMan.pouch),pcsan:splitVal(D.dayMan.pcsan)};dm.textContent='Per shift (karton): '+SHS.filter(n=>D.dayOn[n]).map(n=>`S${n}: bucket ${fmt(q.bkc[n]+q.bkk[n])}, pouch ${fmt(q.pouch[n])}, pcsan ${fmt(q.pcsan[n])}`).join(' | ')}
 }
 const dl=d=>{try{return new Date(d+'T00:00:00').toLocaleDateString('id-ID',{weekday:'long',day:'numeric',month:'long',year:'numeric'})}catch(e){return d}};
-function setDate(off){const d=new Date();d.setDate(d.getDate()+off);const z=n=>String(n).padStart(2,'0');D.actDate=d.getFullYear()+'-'+z(d.getMonth()+1)+'-'+z(d.getDate());loadPlan();loadStart();loadAct();buildAll();clearTimeout(timer);timer=setTimeout(recalc,0)}
+function setDate(off){const d=new Date();d.setDate(d.getDate()+off);const z=n=>String(n).padStart(2,'0');D.actDate=d.getFullYear()+'-'+z(d.getMonth()+1)+'-'+z(d.getDate());loadPlan();loadStart();loadAct();buildAll();clearTimeout(timer);timer=setTimeout(recalc,0);renderGF()}
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-setdate]');if(b)setDate(+b.dataset.setdate)});
 function buildPlan(){
  const dis=isAdmin()?'':' disabled';
  document.body.classList.toggle('isleader',!isAdmin());
  $('#planSum').innerHTML=isAdmin()?'':'<b>Rencana '+dl(D.actDate)+' · shift '+D.actShift+'</b> · '+(D.jk>=10?'Longshift ':'Normal ')+D.jk+' jam kerja'+[0,1].map(l=>`<div>Line ${l+1}: ${esc(SK(l).n)}, target shift ini ${fmt(D.lines[l].tgtCtn||0)} karton (harian ${fmt(D.dayTg[l]||0)})</div>`).join('')+'<div>Kebutuhan orang: '+AST.map(k=>`${k==='oven'?'Oven dan aging':LB[k]} ${D.mpArea[k]||'otomatis'}`).join(', ')+'</div><div>Manual: '+MAN.map(k=>`${LB[k]} ${fmt(D.manual[k].ctn||0)} karton / ${D.mplan[k].mp||0} orang`).join(', ')+'</div>';
- $('#planIn').innerHTML=`<div class="row"><label class="f"><span>Tanggal rencana</span><input type="date" data-p="actDate" value="${D.actDate}"></label><button type="button" class="btn" data-setdate="0">Hari ini</button><button type="button" class="btn" data-setdate="1">Besok</button><span class="mut">${dl(D.actDate)}</span></div>`+[0,1].map(l=>`<div class="row" style="margin-top:8px"><b style="min-width:60px">Line ${l+1}</b><label class="f"><span>Varian dan gramasi</span><select class="skuSel" data-l="${l}" data-p="lines.${l}.sku" data-n="1"${dis}></select></label><label class="f"><span>Target harian (karton)</span>${NI(`dayTg.${l}`,D.dayTg[l]||0,'min="0" step="100" style="width:96px"'+dis)}</label></div>`).join('')+`<div class="box" style="margin-top:10px"><b>Pembagian ke shift</b> <span class="mut">(target harian dibagi sesuai jam kerja shift yang jalan)</span>${SHS.map(n=>`<div class="row" style="margin-top:6px"><label class="f" style="flex-direction:row;gap:6px;align-items:center;min-width:90px"><input type="checkbox" data-p="dayOn.${n}"${D.dayOn[n]?' checked':''}${dis}><span>Shift ${n}</span></label><select data-p="dayType.${n}"${dis}><option value="normal"${D.dayType[n]!=='long'?' selected':''}>Normal (7 kerja + 1 istirahat)</option><option value="long"${D.dayType[n]==='long'?' selected':''}>Longshift (10 kerja + 2 istirahat)</option></select><span class="mut" id="dsT${n}"></span></div>`).join('')}</div>`+`<div class="box" style="margin-top:10px"><b>Target stasiun manual harian (karton)</b> <span class="mut">(dibagi ke shift sesuai jam kerja, sama seperti line)</span><div class="row" style="margin-top:6px"><label class="f"><span>Bucket Kacang-Cokelat</span>${NI('dayMan.bkc',D.dayMan.bkc||0,'min="0" step="1" style="width:90px"'+dis)}</label><label class="f"><span>Bucket Kurma-Kacang</span>${NI('dayMan.bkk',D.dayMan.bkk||0,'min="0" step="1" style="width:90px"'+dis)}</label><label class="f"><span>Pouch Kacang-Cokelat</span>${NI('dayMan.pouch',D.dayMan.pouch||0,'min="0" step="1" style="width:90px"'+dis)}</label><label class="f"><span>Pcsan</span>${NI('dayMan.pcsan',D.dayMan.pcsan||0,'min="0" step="1" style="width:90px"'+dis)}</label></div><div class="mut" id="dsM" style="margin-top:4px"></div></div>`+`<div class="box" style="margin-top:10px"><b>Kebutuhan man power per shift</b> <span class="mut">(orang per shift untuk kedua line. Terisi otomatis dari histori terakhir, ubah bila perlu)</span><div class="tw"><table class="lt"><thead><tr><th>Area</th>${SHS.map(n=>`<th>Shift ${n}</th>`).join('')}</tr></thead><tbody>${AST.map(k=>`<tr><td class="ttl">${k==='oven'?'Oven dan aging':LB[k]}</td>${SHS.map(n=>`<td data-l="Shift ${n}">${NI(`mpM.${n}.a.${k}`,D.mpM[n].a[k]||0,'min="0" step="1" style="width:70px"'+dis)}</td>`).join('')}</tr>`).join('')}${MAN.map(k=>`<tr><td class="ttl">${LB[k]}</td>${SHS.map(n=>`<td data-l="Shift ${n}">${NI(`mpM.${n}.m.${k}`,D.mpM[n].m[k]||0,'min="0" step="1" style="width:70px"'+dis)}</td>`).join('')}</tr>`).join('')}</tbody></table></div></div>`;
+ $('#planIn').innerHTML=`<div class="mut">Rencana untuk <b>${dl(D.actDate)}</b>. Ganti tanggal dan shift di filter atas.</div>`+[0,1].map(l=>`<div class="row" style="margin-top:8px"><b style="min-width:60px">Line ${l+1}</b><label class="f"><span>Varian dan gramasi</span><select class="skuSel" data-l="${l}" data-p="lines.${l}.sku" data-n="1"${dis}></select></label><label class="f"><span>Target harian (karton)</span>${NI(`dayTg.${l}`,D.dayTg[l]||0,'min="0" step="100" style="width:96px"'+dis)}</label></div>`).join('')+`<div class="box" style="margin-top:10px"><b>Pembagian ke shift</b> <span class="mut">(target harian dibagi sesuai jam kerja shift yang jalan)</span>${SHS.map(n=>`<div class="row" style="margin-top:6px"><label class="f" style="flex-direction:row;gap:6px;align-items:center;min-width:90px"><input type="checkbox" data-p="dayOn.${n}"${D.dayOn[n]?' checked':''}${dis}><span>Shift ${n}</span></label><select data-p="dayType.${n}"${dis}><option value="normal"${D.dayType[n]!=='long'?' selected':''}>Normal (7 kerja + 1 istirahat)</option><option value="long"${D.dayType[n]==='long'?' selected':''}>Longshift (10 kerja + 2 istirahat)</option></select><span class="mut" id="dsT${n}"></span></div>`).join('')}</div>`+`<div class="box" style="margin-top:10px"><b>Target stasiun manual harian (karton)</b> <span class="mut">(dibagi ke shift sesuai jam kerja, sama seperti line)</span><div class="row" style="margin-top:6px"><label class="f"><span>Bucket Kacang-Cokelat</span>${NI('dayMan.bkc',D.dayMan.bkc||0,'min="0" step="1" style="width:90px"'+dis)}</label><label class="f"><span>Bucket Kurma-Kacang</span>${NI('dayMan.bkk',D.dayMan.bkk||0,'min="0" step="1" style="width:90px"'+dis)}</label><label class="f"><span>Pouch Kacang-Cokelat</span>${NI('dayMan.pouch',D.dayMan.pouch||0,'min="0" step="1" style="width:90px"'+dis)}</label><label class="f"><span>Pcsan</span>${NI('dayMan.pcsan',D.dayMan.pcsan||0,'min="0" step="1" style="width:90px"'+dis)}</label></div><div class="mut" id="dsM" style="margin-top:4px"></div></div>`+`<div class="box" style="margin-top:10px"><b>Kebutuhan man power per shift</b> <span class="mut">(orang per shift untuk kedua line. Terisi otomatis dari histori terakhir, ubah bila perlu)</span><div class="tw"><table class="lt"><thead><tr><th>Area</th>${SHS.map(n=>`<th>Shift ${n}</th>`).join('')}</tr></thead><tbody>${AST.map(k=>`<tr><td class="ttl">${k==='oven'?'Oven dan aging':LB[k]}</td>${SHS.map(n=>`<td data-l="Shift ${n}">${NI(`mpM.${n}.a.${k}`,D.mpM[n].a[k]||0,'min="0" step="1" style="width:70px"'+dis)}</td>`).join('')}</tr>`).join('')}${MAN.map(k=>`<tr><td class="ttl">${LB[k]}</td>${SHS.map(n=>`<td data-l="Shift ${n}">${NI(`mpM.${n}.m.${k}`,D.mpM[n].m[k]||0,'min="0" step="1" style="width:70px"'+dis)}</td>`).join('')}</tr>`).join('')}</tbody></table></div></div>`;
  fillSkuOptions();planInfo();
 }
 function needInfo(){const A=editArea();if(!A)return;document.querySelectorAll('[data-need]').forEach(e=>{const l=+e.dataset.need,v=SV(l,A),n=needOf(A,v.mesin||0),adm=+D.mpArea[A]||0;e.textContent=adm>0?`Kebutuhan ${adm} orang (rencana admin, kedua line) · hadir ${[0,1].reduce((t,x)=>t+(SV(x,A).l||0)+(SV(x,A).p||0),0)}`:`Kebutuhan ${n.o} L + ${n.a} L atau P · hadir ${(v.l||0)+(v.p||0)}`})}
@@ -685,7 +687,7 @@ function buildAct(){
 function applyRole(){
  const ad=isAdmin();
  $('#areaWrap').hidden=!ad;$('#savePlan').hidden=!ad;
- $('#roleMsg').textContent=ad?'Admin: bisa mengisi rencana dan semua area.':(ME&&ME.area?`Area Anda: ${LB[ME.area]}. Hanya area ini yang bisa Anda isi, area lain hanya bisa dilihat.`:'Area Anda belum ditentukan admin, jadi isian belum bisa diubah.');
+ $('#roleMsg').textContent=ad?'Admin: bisa mengisi rencana dan semua area.':(eArea()?`Area Anda: ${LB[eArea()]}. Hanya area ini yang bisa Anda isi, area lain hanya bisa dilihat.`:'Area Anda belum ditentukan admin, jadi isian belum bisa diubah.');
  $('#saveStart').disabled=$('#saveEnd').disabled=!canEdit();
  $('#areaSel').value=D.areaSel||'cooker';
 }
@@ -773,38 +775,48 @@ function outReal(){
  return {L,tg:L.reduce((t,x)=>t+x.tg,0),act:L.reduce((t,x)=>t+x.act,0)}}
 function renderReal(){
  const el=$('#real');if(!el)return;const X=realCtx();
- const fe=$('#realF');if(fe&&!fe.contains(document.activeElement))fe.innerHTML=`<label class="f"><span>Tanggal</span><input type="date" data-rf="d" value="${X.d}"></label><label class="f"><span>Shift</span><select data-rf="s"><option value="all"${X.sh==='all'?' selected':''}>Semua shift</option>${[1,2,3].map(n=>`<option value="${n}"${String(X.sh)===String(n)?' selected':''}>Shift ${n}</option>`).join('')}</select></label>`;
  const o=outReal(),m=mpTot(),po=o.tg>0?o.act/o.tg*100:null;
  const cls=(v,lo)=>v==null?'':v>=lo?'good':'bad';
  const one=X.sh!=='all',ttl=one?'shift '+X.sh:'semua shift';
  const pl=o.L.map(x=>{const sk=SK(x.l),bt=x.tg*CTN/batchPcs(sk);return x.tg>0||x.act>0?`<div>Line ${x.l+1} · ${esc(sk.n)}: <b>${fmt(x.tg)}</b> karton · ${fmt(bt,1)} batch${x.tg>0?` <span class="mut">(aktual ${fmt(x.act)}, ${fmt(x.act/x.tg*100,0)}%)</span>`:x.act>0?` <span class="mut">(aktual ${fmt(x.act)})</span>`:''}</div>`:`<div class="mut">Line ${x.l+1}: target belum diisi admin</div>`}).join('');
  const mT2=(k,n)=>{if(n===+D.actShift)return D.dayOn[n]?+D.manual[k].ctn||0:0;const r=planRow(X.d,n,1),m=r&&r.manual;return m&&!m.off&&m[k]?+m[k].ctn||0:0},mA2=k=>X.shifts.reduce((t,n)=>{const r=SA.find(e=>e.work_date===X.d&&+e.shift===n&&+e.line===1&&e.area==='pack'),c=r&&r.res&&r.res.manC;return t+(c&&c[k]!=null?+c[k]||0:0)},0);
  const plm=MAN.map(k=>{const t=X.shifts.reduce((a,n)=>a+mT2(k,n),0),ac=mA2(k);return t>0||ac>0?`<div>${LB[k]}: <b>${fmt(t)}</b> karton${t>0?` <span class="mut">(aktual ${fmt(ac)}, ${fmt(ac/t*100,0)}%)</span>`:` <span class="mut">(aktual ${fmt(ac)})</span>`}</div>`:''}).join('');
+ const skuAt=(n,l)=>{if(n===+D.actShift)return SK(l).n;const r=planRow(X.d,n,l+1);return r&&r.sku?r.sku:SK(l).n},IT={};
+ X.shifts.forEach(n=>[0,1].forEach(l=>{const tg=X.tgS(n)[l]||0,rw=SA.filter(e=>e.work_date===X.d&&+e.shift===n&&+e.line===l+1&&e.area==='pack'&&e.res&&e.res.out>0),ac=rw.reduce((t,e)=>t+e.res.out,0)/CTN;if(!(tg>0||ac>0))return;const sku=skuAt(n,l),k=(l+1)+'|'+sku,it=IT[k]||(IT[k]={l,sku,tg:0,act:0,sh:[]});it.tg+=tg;it.act+=ac;it.sh.push({n,tg,ac})}));
+ const blk=(title,tg,ac,extra,sh)=>{const p=tg>0?ac/tg*100:null;return `<div class="rl" style="margin-top:12px"><div class="row" style="justify-content:space-between;gap:8px;margin:0"><b>${title}</b><b class="${cls(p,90)}" style="font-size:18px">${p==null?'-':fmt(p,0)+'%'}</b></div><div class="kbar" style="margin:4px 0"><i class="${p!=null&&p<90?'x':''}" style="width:${Math.max(0,Math.min(100,p||0))}%"></i></div><div class="mut">${tg>0?`aktual ${fmt(ac)} dari <b>${fmt(tg)}</b> karton`:`aktual ${fmt(ac)} karton (belum ada target)`}${extra||''}</div>${sh&&sh.length>1?`<div class="mut">${sh.map(x=>`S${x.n}: ${fmt(x.ac)}/${fmt(x.tg)}`).join(' · ')}</div>`:''}</div>`};
+ const its=Object.values(IT).sort((a,b)=>a.l-b.l||(a.sku<b.sku?-1:1)).map(it=>blk(`Line ${it.l+1} · ${esc(it.sku)}`,it.tg,it.act,it.tg>0?` · ${fmt(it.tg*CTN/batchPcs(skuObj(it.sku)),1)} batch`:'',it.sh)).join('')||'<div class="mut" style="margin-top:8px">Target belum diisi admin</div>';
+ const mits=MAN.map(k=>{const t=X.shifts.reduce((a,n)=>a+mT2(k,n),0),ac=mA2(k);return t>0||ac>0?blk(LB[k],t,ac,''):''}).join('');
+ const items=its+(mits?'<div class="mut" style="margin-top:14px">Stasiun manual (dari output wrapping)</div>'+mits:'');
  const E=window.EST,pn=X.shifts.reduce((t,n)=>t+AST.reduce((a,k)=>a+(+X.ar(k,n)||0),0)+MAN.reduce((a,k)=>a+(+X.mp(k,n)||0),0),0);
  const pm=pn>0?m.have/pn*100:(m.need>0?m.have/m.need*100:null);
- el.innerHTML=`<div class="kpi k1"><i class="ki"><svg class="ti" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 8l-9-5-9 5v8l9 5 9-5zM3 8l9 5 9-5M12 13v8"/></svg></i><small>Target output ${one?'per shift':'harian'} · ${ttl}</small><b>${fmt(o.tg)} ctn</b><span class="s">${pl}${plm?'<div class="mut" style="margin-top:6px">Stasiun manual (dari output wrapping)</div>'+plm:''}</span><div class="kbar"><i class="${po!=null&&po<90?'x':''}" style="width:${Math.max(0,Math.min(100,po||0))}%"></i></div><span class="s"><b class="${cls(po,90)}" style="font-size:18px">${po==null?'-':fmt(po,0)+'%'}</b> terealisasi${o.tg>0?`: ${fmt(o.act)} dari ${fmt(o.tg)} karton`:(o.act>0?`: ${fmt(o.act)} karton`:'. Belum ada data aktual')}${E&&one&&+X.sh===+D.actShift?`<br>Estimasi kapasitas shift ini: ${fmt(E.ctn)} ctn`:''}</span></div>
+ el.innerHTML=`<div class="kpi k1"><i class="ki"><svg class="ti" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 8l-9-5-9 5v8l9 5 9-5zM3 8l9 5 9-5M12 13v8"/></svg></i><small>Target output ${one?'per shift':'harian'} · ${ttl}</small><b>${fmt(o.tg)} ctn</b><span class="s">${items}</span><span class="s" style="margin-top:12px;border-top:1px solid var(--ln);padding-top:8px">Total line terealisasi${po==null?'':' <b class="'+cls(po,90)+'">'+fmt(po,0)+'%</b>'}${o.tg>0?`: ${fmt(o.act)} dari ${fmt(o.tg)} karton`:(o.act>0?`: ${fmt(o.act)} karton`:'. Belum ada data aktual')}${E&&one&&+X.sh===+D.actShift?`<br>Estimasi kapasitas shift ini: ${fmt(E.ctn)} ctn`:''}</span></div>
  <div class="kpi k3"><i class="ki"><svg class="ti" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6M17 11a3 3 0 100-6M21 20c0-2.6-1.7-4.8-4-5.6"/></svg></i><small>Man power · ${ttl}</small><b>${m.nf?fmt(m.have)+' / '+fmt(pn>0?pn:m.need):'- / '+fmt(pn)}</b><span class="s">${m.nf?'total hadir / total rencana (orang)':'hadir / rencana. Belum ada absensi diisi'}</span><div class="kbar"><i class="${pm!=null&&pm<100?'x':''}" style="width:${Math.max(0,Math.min(100,pm||0))}%"></i></div><span class="s"><b class="${cls(pm,100)}" style="font-size:18px">${pm==null?'-':fmt(pm,0)+'%'}</b> kehadiran${m.nf?`: hadir ${fmt(m.have)} dari rencana ${fmt(pn>0?pn:m.need)} orang`:''}${pn>0?`<br>Rencana admin ${one?'shift '+X.sh:'semua shift'}: ${fmt(pn)} orang (semua area)`:''}${m.nf&&m.nf<m.nt?`<br>${m.nf} dari ${m.nt} isian area sudah terisi`:''}</span></div>`}
-document.addEventListener('change',e=>{const t=e.target;if(!t.dataset||!t.dataset.rf)return;
- if(t.dataset.rf==='d'){if(!t.value)return;D.actDate=t.value}else{D.realShift=t.value;if(t.value!=='all')D.actShift=+t.value}
- loadPlan();loadStart();loadAct();buildAll();recalc()});
-function renderMP(){
- const el=$('#mpOut');if(!el)return;
+document.addEventListener('change',e=>{const t=e.target;if(t&&t.id==='viewSel'){setView(t.value);return}if(!t.dataset||!t.dataset.rf)return;
+ if(t.dataset.rf==='d'){if(!t.value)return;D.actDate=t.value;D.recapDate=null}else{D.realShift=t.value;if(t.value!=='all')D.actShift=+t.value}
+ loadPlan();loadStart();loadAct();buildAll();recalc();renderGF()});
+function mpShift(n,X){
  let tn=0,th=0,rows2='';
  const rows=AST.map(s=>{
-  const per=[0,1].map(l=>saRow(l,s));
+  const per=[0,1].map(l=>saN(l,s,n));
   const filled=per.some(r=>r&&(r.hadir_l!=null||r.mesin!=null));
   let no=0,na=0,hl=0,hp=0;const ms=[];
   per.forEach(r=>{const m=r?+r.mesin||0:0;ms.push(m);const n=needOf(s,m);no+=n.o;na+=n.a;hl+=r?+r.hadir_l||0:0;hp+=r?+r.hadir_p||0:0});
-  const adm=+D.mpArea[s]||0,need=adm>0?adm:no+na,have=hl+hp,d=have-need;tn+=need;th+=have;
-  const mine=!isAdmin()&&ME&&ME.area===s;
+  const adm=+X.ar(s,n)||0,need=adm>0?adm:no+na,have=hl+hp,d=have-need;tn+=need;th+=have;
+  const mine=!isAdmin()&&eArea()===s;
   return `<tr${mine?' class="mine"':''}><td class="ttl">${LB[s]}${mine?' <small class="mut">(area Anda)</small>':''}</td><td data-l="Mesin jalan L1 / L2">${ms.map(x=>fmt(x)).join(' / ')}</td><td data-l="Kebutuhan">${adm>0?`<b>${need}</b> orang <small class="mut">(rencana admin)</small>`:`${no} L + ${na} L/P = <b>${need}</b>`}</td><td data-l="Hadir">${hl} L + ${hp} P = <b>${have}</b>${filled&&need>0?` <small class="mut">(${fmt(have/need*100,0)}%)</small>`:''}</td><td data-l="Selisih">${filled?`<span class="lbv ${d<0?'hi':'lo'}">${d>0?'+':''}${d}</span>`:'-'}</td><td data-l="Status">${filled?(d<0?'Kurang orang':(adm<=0&&hl<no)?'Kurang L':'Cukup'):'Belum diisi'}</td></tr>`}).join('');
- {const pk=saRow(0,'pack'),mh=pk&&pk.extra&&pk.extra.man||{};const need=MAN.reduce((a,k)=>a+(+D.mplan[k].mp||0),0),have=MAN.reduce((a,k)=>a+(+mh[k]||0),0),filled=!!pk&&pk.extra&&pk.extra.man,d=have-need;tn+=need;th+=have;
+ {const pk=saN(0,'pack',n),mh=pk&&pk.extra&&pk.extra.man||{};const need=MAN.reduce((a,k)=>a+(+X.mp(k,n)||0),0),have=MAN.reduce((a,k)=>a+(+mh[k]||0),0),filled=!!pk&&pk.extra&&pk.extra.man,d=have-need;tn+=need;th+=have;
   rows2=`<tr><td class="ttl">Manual <small class="mut">(bucket, pouch, pcsan)</small></td><td data-l="Mesin jalan L1 / L2">-</td><td data-l="Kebutuhan"><b>${need}</b> orang</td><td data-l="Hadir"><b>${have}</b> orang</td><td data-l="Selisih">${filled?`<span class="lbv ${d<0?'hi':'lo'}">${d>0?'+':''}${d}</span>`:'-'}</td><td data-l="Status">${filled?(d<0?'Kurang orang':'Cukup'):'Belum diisi'}</td></tr>`}
- el.innerHTML=`<div class="tw"><table class="lt mpt"><thead><tr><th>Area</th><th>Mesin jalan<br>Line 1 / Line 2</th><th>Kebutuhan MP</th><th>Hadir</th><th>Selisih</th><th>Status</th></tr></thead><tbody>${rows}${rows2}<tr class="tot"><td class="ttl"><b>Total</b></td><td></td><td data-l="Kebutuhan"><b>${tn}</b></td><td data-l="Hadir"><b>${th}</b></td><td data-l="Selisih"><span class="lbv ${th-tn<0?'hi':'lo'}">${th-tn>0?'+':''}${th-tn}</span></td><td>${(()=>{const t=mpTotCur();return t.need>0&&t.nf?`Kehadiran <b>${fmt(t.have/t.need*100,0)}%</b>`:''})()}</td></tr></tbody></table></div>`;
+ return `<div class="tw"><table class="lt mpt"><thead><tr><th>Area</th><th>Mesin jalan<br>Line 1 / Line 2</th><th>Kebutuhan MP</th><th>Hadir</th><th>Selisih</th><th>Status</th></tr></thead><tbody>${rows}${rows2}<tr class="tot"><td class="ttl"><b>Total</b></td><td></td><td data-l="Kebutuhan"><b>${tn}</b></td><td data-l="Hadir"><b>${th}</b></td><td data-l="Selisih"><span class="lbv ${th-tn<0?'hi':'lo'}">${th-tn>0?'+':''}${th-tn}</span></td><td>${tn>0?`Kehadiran <b>${fmt(th/tn*100,0)}%</b> <small class="mut">(hadir / rencana)</small>`:''}</td></tr></tbody></table></div>`;
 }
+const saN=(l,s,n)=>SA.find(e=>e.work_date===D.actDate&&+e.shift===+n&&+e.line===l+1&&e.area===s);
+function renderMP(){
+ const el=$('#mpOut');if(!el)return;const X=realCtx(),multi=X.shifts.length>1;
+ const parts=X.shifts.filter(n=>!multi||SA.some(e=>e.work_date===X.d&&+e.shift===n)||planRow(X.d,n,1)).map(n=>(multi?`<h3 style="margin:14px 0 6px">Shift ${n}</h3>`:'')+mpShift(n,X));
+ el.innerHTML=parts.join('')||'<p class="mut" style="margin:0">Belum ada data atau rencana untuk tanggal ini.</p>'}
+
 let HIST=[],DB=null,histState='Memuat histori…';
 function histAvg(sku,s){let o=0,mt=0,sd=0,n=0,mn=1e9,mx=0;
- HIST.forEach(e=>{if(e.sku!==sku)return;const a=e.st&&e.st[s];if(!a||!(a.m*a.t>0)||!(a.out>0))return;
+ HIST.forEach(e=>{if(e.sku!==sku)return;if(D.realShift!=='all'&&+e.shift!==+D.actShift)return;const a=e.st&&e.st[s];if(!a||!(a.m*a.t>0)||!(a.out>0))return;
   const x=a.out/(a.m*a.t);o+=a.out;mt+=a.m*a.t;sd+=(a.std||0)*a.m*a.t;n++;const pc=a.std>0?x/a.std*100:0;mn=Math.min(mn,pc);mx=Math.max(mx,pc)});
  return n?{n,act:o/mt,std:sd/mt,pct:sd>0?(o/mt)/(sd/mt)*100:0,mn,mx}:null}
 let SB=null,ME=null,MASTER=null;
@@ -886,7 +898,9 @@ const AN={cooker:'Cooker',mixer:'Mixer',enc:'Encrusting',oven:'Oven',wrap:'Wrapp
 function renderRaw(){
  const el=$('#rawOut');if(!el)return;
  if(!SA.length){el.innerHTML='<p class="mut" style="margin:0">Belum ada isian tersimpan.</p>';return}
- const days={};SA.forEach(r=>{(days[r.work_date]||(days[r.work_date]=[])).push(r)});
+ const sf=D.realShift==='all'?null:+D.actShift,SAf=SA.filter(r=>r.work_date===D.actDate&&(sf==null||+r.shift===sf));
+ if(!SAf.length){el.innerHTML='<p class="mut" style="margin:0">Belum ada isian untuk tanggal dan shift ini.</p>';return}
+ const days={};SAf.forEach(r=>{(days[r.work_date]||(days[r.work_date]=[])).push(r)});
  const dv=isDev();let h='';
  Object.keys(days).sort().reverse().slice(0,14).forEach(d=>{
   const rows=days[d].slice().sort((a,b)=>a.shift-b.shift||a.line-b.line||AST.indexOf(a.area)-AST.indexOf(b.area));
@@ -902,7 +916,7 @@ function renderHist(){
  skus.forEach(k=>AST.forEach(s=>{const a=histAvg(k,s);if(a)items.push({label:`${esc(k)} · ${LB[s]}`,std:a.std,act:a.act,loss:100-a.pct,note:`${a.n} data, rentang ${fmt(a.mn,0)}–${fmt(a.mx,0)}% dari standar`})}));
  items.sort((x,y)=>y.loss-x.loss);
  let h=lossBars(items);
- const ent=[...HIST].sort((a,b)=>(b.date+b.shift).localeCompare(a.date+a.shift)||a.line-b.line).slice(0,60);
+ const ent=[...HIST].filter(e=>D.realShift==='all'||+e.shift===+D.actShift).sort((a,b)=>(b.date+b.shift).localeCompare(a.date+a.shift)||a.line-b.line).slice(0,60);
  h+=`<details style="margin-top:16px"><summary>Lihat data harian (${HIST.length})</summary><div class="tw" style="margin-top:8px"><table class="lt"><thead><tr><th>Tanggal</th><th>Shift</th><th>Line</th><th>Varian</th>`+AST.map(s=>`<th>${LB[s]}<br>aktual vs std</th>`).join('')+'<th></th></tr></thead><tbody>';
  ent.forEach(e=>{h+=`<tr><td class="l">${esc(e.date)}</td><td>${esc(e.shift)}</td><td>${esc(e.line)}</td><td class="l">${esc(e.sku)}</td>`+AST.map(s=>{const a=e.st&&e.st[s];return `<td>${a&&a.m*a.t>0&&a.std>0?fmt(a.out/(a.m*a.t)/a.std*100,0)+'%':'-'}</td>`}).join('')+`<td>${isDev()?`<button type="button" data-del="${esc(e.id)}" title="Hapus data ini (admin developer)" style="border:0;background:none;color:inherit;cursor:pointer">✕</button>`:''}</td></tr>`});
  h+='</tbody></table></div></details>';
@@ -942,7 +956,17 @@ document.addEventListener('change',e=>{const r=e.target.closest&&e.target.closes
 async function setUser(id,patch){const {error}=await SB.from('profiles').update(patch).eq('id',id);if(error)alert('Gagal: '+error.message);loadUsers()}
 
 /* ---------- login ---------- */
-function showTab(n){setTimeout(()=>{const b=document.querySelector('#tabs button.on');if(b&&b.scrollIntoView)b.scrollIntoView({inline:'center',block:'nearest'})},0);document.querySelectorAll('.tab').forEach(s=>s.hidden=s.dataset.t!==n);document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===n));try{sessionStorage.setItem('tab',n)}catch(e){}}
+const SHTABS=['rencana','detail','aktual'],curTab=()=>{const b=document.querySelector('#tabs button.on');return b?b.dataset.t:'ringkas'};
+function renderGF(){const el=$('#gF');if(!el)return;const t=curTab();el.hidden=t==='atur';if(t==='atur')return;
+ const single=SHTABS.includes(t),sv=single||D.realShift!=='all'?String(D.actShift):'all';
+ el.innerHTML=`<label class="f"><span>Tanggal</span><input type="date" data-rf="d" value="${D.actDate}"></label><label class="f"><span>Shift</span><select data-rf="s">${single?'':`<option value="all"${sv==='all'?' selected':''}>Semua shift</option>`}${[1,2,3].map(n=>`<option value="${n}"${sv===String(n)?' selected':''}>Shift ${n}</option>`).join('')}</select></label><button type="button" class="btn" data-setdate="-1">Kemarin</button><button type="button" class="btn" data-setdate="0">Hari ini</button><button type="button" class="btn" data-setdate="1">Besok</button><span class="mut">${dl(D.actDate)}</span>`}
+function setView(v){VIEW=v==='dev'?null:v==='admin'?{role:'admin'}:{role:'leader',area:String(v).split(':')[1]};try{sessionStorage.setItem('view',JSON.stringify(VIEW))}catch(e){}
+ const ab=$('#adminPanel');if(ab)ab.hidden=!isDev();renderUserbar();buildAll();recalc();let t=curTab();if(eRole()==='leader')t='aktual';else if(t==='atur'&&!isDev())t='ringkas';showTab(t)}
+function renderUserbar(){if(!ME)return;const p=ME;const lab=p.role==='leader'?'leader '+(p.area?LB[p.area]:'tanpa area'):ROLEN[p.role];
+ const cur=!VIEW||p.role!=='dev'?'dev':VIEW.role==='admin'?'admin':'leader:'+(VIEW.area||'cooker');
+ const sel=p.role==='dev'?` · <label class="mut">Tampilan <select id="viewSel"><option value="dev"${cur==='dev'?' selected':''}>Developer (semua)</option><option value="admin"${cur==='admin'?' selected':''}>Admin produksi</option>${AST.map(a=>`<option value="leader:${a}"${cur==='leader:'+a?' selected':''}>Leader ${a==='oven'?'Oven dan aging':LB[a]}</option>`).join('')}</select></label>`:'';
+ $('#userbar').innerHTML=`${esc(p.nama||p.nik||p.email||'')} (${lab})${sel} · <a href="#" id="logout">Keluar</a>`}
+function showTab(n){setTimeout(()=>{const b=document.querySelector('#tabs button.on');if(b&&b.scrollIntoView)b.scrollIntoView({inline:'center',block:'nearest'})},0);document.querySelectorAll('.tab').forEach(s=>s.hidden=s.dataset.t!==n);setTimeout(()=>{try{renderGF();if(SHTABS.includes(n)&&D.realShift==='all'){}}catch(e){}},0);document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===n));try{sessionStorage.setItem('tab',n)}catch(e){}}
 function showAuth(h){$('#authBox').innerHTML=h;document.body.classList.add('locked')}
 const NIKRE=/^[A-Za-z0-9._-]{3,32}$/;
 const nikEmail=n=>n.includes('@')?n.trim():n.trim().toLowerCase()+'@nik.produksi-pia.app';
@@ -993,11 +1017,11 @@ async function afterLogin(session){
  const {data:s}=await SB.from('app_settings').select('data').eq('id',1).maybeSingle();
  MASTER=s?s.data:null;
  document.body.classList.remove('locked');$('#authBox').innerHTML='';
- $('#userbar').innerHTML=`${esc(p.nama||p.nik||p.email||'')} (${p.role==='leader'?'leader '+(p.area?LB[p.area]:'tanpa area'):ROLEN[p.role]}) · <a href="#" id="logout">Keluar</a>`;
- boot();
- if(p.role==='leader'&&!location.hash)showTab('aktual');
+ renderUserbar();
+ boot();renderGF();
+ if(eRole()==='leader'&&!location.hash)showTab('aktual');
  await loadHist();startLive();
- if(p.role==='dev'){$('#adminPanel').hidden=false;loadUsers()}
+ if(p.role==='dev'){$('#adminPanel').hidden=!isDev();loadUsers()}
 }
 async function start(){
  if(CFG.url.startsWith('__')){showAuth('<h2 style="margin-top:0">Belum dikonfigurasi</h2><p class="mut">Isi SUPABASE_URL dan SUPABASE_KEY di index.html.</p>');return}
@@ -1042,7 +1066,7 @@ function renderRecap(){
  const d=D.recapDate||D.actDate;$('#recapDate').value=d;
  let h='';
  [1,2].forEach(l=>{
-  const rows=HIST.filter(e=>e.date===d&&+e.line===l).sort((x,y)=>x.shift-y.shift);if(!rows.length)return;
+  const rows=HIST.filter(e=>e.date===d&&+e.line===l&&(D.realShift==='all'||+e.shift===+D.actShift)).sort((x,y)=>x.shift-y.shift);if(!rows.length)return;
   const n=new Set(rows.map(e=>+e.shift)).size,tgt=Math.max(0,...rows.map(e=>(e.st&&e.st.meta&&e.st.meta.tgt)||0));
   const un=(r,s)=>{const x=r&&r.st&&r.st[s];return x&&x.out>0?x.out/unitOf(skuObj(r.sku),s):null};
   const pk=rows.reduce((t,r)=>t+((r.st&&r.st.pack&&r.st.pack.out)||0),0)/CTN,pr=tgt*n/3;
