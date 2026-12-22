@@ -967,7 +967,7 @@ function renderSummary(C,M,ev,N,plan,reasons,kg,need,have){
   f+=`<div class="panel fl"><div class="flh"><b>Line ${l+1} · ${esc(s.n)}</b><span>${fmt(x.outPcs/batchPcs(s),1)} batch · ${fmt(x.outPcs)} pcs/shift · ${fmt(x.packOut*x.caps.Heff/CTN)} karton</span></div><div class="flow">`
   +FS.map(k=>{const v=x.stage[k],inf=!isFinite(v),bn=k===x.bn;
     const m=k==='aging'?'kapasitas rak':(k==='pack'&&L.packOff)?'mati':`${C[l][k]} mesin`;
-    return `<div class="nd${bn?' bn':''}">${bn?'<span class="tag">Bottleneck</span>':''}<div class="n">${LB[k]}</div><div class="v">${inf?'–':UN[k]?fmt(v*x.caps.Heff/unitPcs(l,k),1):fmt(v,0)}</div><div class="u">${UN[k]?UN[k]+'/shift':'pcs/menit'}</div><div class="m">${m}</div>${inf||!UN[k]?'':`<div class="cv">≈ ${fmt(v,0)} pcs/mnt</div><div class="cv">${convTxt(l,k,v*x.caps.Heff)}</div>`}<div class="bb"><i style="width:${inf?100:v/mx*100}%"></i></div></div>`}).join('<div class="ar">›</div>')
+    return `<div class="nd${bn?' bn':''}">${bn?'<span class="tag">Bottleneck</span>':''}<div class="n">${LB[k]}</div><div class="v">${inf?'–':k==='aging'?fmt(D.avail[l].rack/TRL(),0):UN[k]?fmt(v*x.caps.Heff/unitPcs(l,k),1):fmt(v,0)}</div><div class="u">${k==='aging'?'trolley':UN[k]?UN[k]+'/shift':'pcs/menit'}</div><div class="m">${k==='aging'?'kapasitas rak':m}</div>${inf?'':k==='aging'?`<div class="cv">± ${fmt(s.aging,1)} jam di rak · ≈ ${fmt(v,0)} pcs/mnt</div>`:!UN[k]?'':`<div class="cv">≈ ${fmt(v,0)} pcs/mnt</div><div class="cv">${convTxt(l,k,v*x.caps.Heff)}</div>`}<div class="bb"><i style="width:${inf?100:v/mx*100}%"></i></div></div>`}).join('<div class="ar">›</div>')
   +'</div></div>';
  });
  $('#flow').innerHTML=f;
