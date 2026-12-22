@@ -324,7 +324,7 @@ input,select,button{font-size:16px}
   <div class="row" style="margin-top:10px"><button type="button" id="saveStart" class="btn pri">Simpan awal shift</button><span class="mut" id="startMsg"></span></div>
  </div>
  <div class="panel"><h2>3. Akhir shift: hasil produksi</h2>
-  <p class="mut" style="margin:0 0 10px">Diisi leader area di akhir shift sesuai satuan proses. Mixer, encrusting, dan oven punya dua kolom (batch dan sisanya dalam paket atau trolley), misalnya 5 batch 3 paket. Konversi ke pcs tampil di bawah kolom.</p>
+  <p class="mut" style="margin:0 0 10px">Diisi leader area di akhir shift sesuai satuan proses. Mixer, encrusting, dan oven punya dua kolom (batch dan sisanya dalam paket), misalnya 5 batch 3 paket. Konversi ke pcs tampil di bawah kolom.</p>
   <div id="actIn"></div>
   <div class="row" style="margin-top:10px"><button type="button" id="saveEnd" class="btn pri">Simpan akhir shift</button><span class="mut" id="histMsg"></span></div>
  </div>
@@ -404,10 +404,10 @@ const CTN=60;
 const PAK=()=>D.pak>0?D.pak:4;
 const TRL=()=>D.trolley&&D.trolley.n>0?D.trolley.n:2856;
 const batchPcs=s=>s.batch>0?s.batch:Math.round(83333*20/(s.g||20));
-const UN={cooker:'batch',mixer:'paket',enc:'paket',oven:'trolley',wrap:'batch',pack:'batch'};
-function unitOf(sk,k){const b=batchPcs(sk);return k==='mixer'||k==='enc'?b/PAK():k==='oven'?TRL():b}
+const UN={cooker:'batch',mixer:'paket',enc:'paket',oven:'paket',wrap:'batch',pack:'batch'};
+function unitOf(sk,k){const b=batchPcs(sk);return k==='mixer'||k==='enc'||k==='oven'?b/PAK():b}
 function unitPcs(l,k){return unitOf(SK(l),k)}
-function convTxt(l,k,ps){const s=SK(l);return k==='cooker'?`${fmt(ps*s.pasta/1000)} kg pasta`:k==='mixer'?`${fmt(ps*s.pastry/1000)} kg pastry`:k==='pack'?`${fmt(ps/CTN)} karton`:`${fmt(ps)} pcs`}
+function convTxt(l,k,ps){const s=SK(l);return k==='cooker'?`${fmt(ps*s.pasta/1000)} kg pasta`:k==='mixer'?`${fmt(ps*s.pastry/1000)} kg pastry`:k==='pack'?`${fmt(ps/CTN)} karton`:k==='oven'?`${fmt(ps)} pcs · ${fmt(ps/TRL(),1)} trolley`:`${fmt(ps)} pcs`}
 function stdSpd(l,s){const A=D.avail[l],sk=SK(l);if(s==='cooker'||s==='mixer'){const P=D.pool[s];return P.batch*1000/Math.max(1,s==='cooker'?sk.pasta:sk.pastry)/Math.max(1,P.cycle)*P.yield/100}if(s==='enc'){const v=SV(l,'enc'),nr=(+v.w||0)+(+v.r||0);if(nr>0)return((+v.w||0)*D.encSpd.w+(+v.r||0)*D.encSpd.r)/nr;const n=A.encW+A.encR;return n>0?(A.encW*D.encSpd.w+A.encR*D.encSpd.r)/n:0}return sk[s]}
 const AST=['cooker','mixer','enc','oven','wrap','pack'];
 const DUAL=s=>s==='mixer'||s==='enc'||s==='oven';
@@ -589,7 +589,7 @@ function buildStatic(){
  <p class="mut">Produk manual hanya memakai SKU bergramasi 20 g (kolom Gram = 20). Pcs per batch 20 g = 83.333 sesuai BR; nilai 40 g masih estimasi.</p>
  <h2 style="margin-top:12px">Satuan &amp; konversi</h2>
  <div class="row"><label class="f"><span>Paket per batch (1 paket = 1 adonan mixer)</span>${NI('pak',PAK(),'min="1"')}</label><label class="f"><span>Pcs per trolley (34 loyang × 84 pcs)</span>${NI('trolley.n',TRL(),'min="1"')}</label></div>
- <p class="mut">Cooker, wrapping, dan packing dalam batch. Mixer dan encrusting dalam paket. Oven dalam trolley. Konversi pcs, kg, dan karton tampil kecil di bawah angka utama.</p>
+ <p class="mut">Cooker, wrapping, dan packing dalam batch. Mixer dan encrusting dalam paket. Oven dalam paket (stok oven dan aging dalam trolley). Konversi pcs, kg, dan karton tampil kecil di bawah angka utama.</p>
  <h2 style="margin-top:12px">Kecepatan encrusting per mesin (pcs/mnt)</h2>
  <div class="row"><label class="f"><span>Wheilong</span>${NI('encSpd.w',D.encSpd.w,'min="0"')}</label><label class="f"><span>Rheon</span>${NI('encSpd.r',D.encSpd.r,'min="0"')}</label></div>
  <h2 style="margin-top:12px">Cooker &amp; mixer (pool bersama kedua line)</h2>
@@ -645,6 +645,7 @@ function buildAct(){
  const A=editArea(),el=$('#actIn');
  if(!A){el.innerHTML='<p class="mut" style="margin:0">Area Anda belum ditentukan admin, jadi bagian ini belum bisa diisi.</p>';return}
  const dis=canEdit()?'':' disabled';
+ if(A==='wrap'){el.innerHTML='<p class="mut" style="margin:0">Wrapping tidak perlu mengisi output. Isi absensi dan jumlah mesin jalan di Awal shift. Output produk jadi dihitung dari packing.</p>';return}
  const cell=l=>{const a=ACT(l,A),cv=`<small class="mut qc" data-qc="${l}.${A}">${actConv(l,A)}</small>`;
   const q=`<div class="qrow">${NI(`act.${l}.${A}.q`,a.q||0,'min="0" step="0.1" style="width:76px"'+dis)}<b class="qu">${UN[A]}</b></div>`;
   const qb=DUAL(A)?`<div class="qrow">${NI(`act.${l}.${A}.qb`,a.qb||0,'min="0" step="1" style="width:76px"'+dis)}<b class="qu">batch</b></div>`:'';
@@ -748,6 +749,7 @@ async function saveStart(){
 async function saveEnd(){
  const msg=$('#histMsg'),A=editArea();if(!guard(msg))return;
  if(!A||!canEdit()){msg.textContent='Area Anda belum ditentukan admin.';return}
+ if(A==='wrap'){msg.textContent='Wrapping tidak perlu mengisi output. Cukup isi Awal shift.';return}
  const rows=[];
  [0,1].forEach(l=>{
   if(!(actSpd(l,A)>0))return;const a=ACT(l,A),K=STK(l);
@@ -876,19 +878,19 @@ function shiftSummary(){
   const sk=SK(l),b=batchPcs(sk),tr=TRL(),K=STK(l),ck=actPcs(l,'pack')/CTN,tg=(D.lines[l].tgtCtn||0)/3;
   let h=`<div class="box" style="margin-bottom:10px"><b>Line ${l+1} · ${esc(sk.n)}</b>`,H0=h;
   if(ck>0||tg>0){const pct=tg>0?ck/tg*100:0,c=lossCls(100-pct);h+=`<div class="lbh" style="margin-top:8px"><span class="lbn">Output packing shift ini</span><span class="lbv ${tg>0?c:''}">${fmt(ck)} karton${tg>0?` · ${fmt(pct,0)}% dari target ${fmt(tg)}`:''}</span></div>`+(tg>0?`<div class="lbbar"><i class="${c}" style="width:${Math.max(0,Math.min(100,pct))}%"></i></div>`:'')}
-  const ov=actPcs(l,'oven')/tr,wr=actPcs(l,'wrap')/tr;
-  if(ov>0||K.ga>0||K.gb>0)h+=`<div class="lbm">Oven dan aging: oven ${fmt(ov,1)} + stok awal ${fmt(K.ga,1)} − stok akhir ${fmt(K.gb,1)} = ${fmt(ov+K.ga-K.gb,1)} trolley tersedia, wrapping mengambil ${fmt(wr,1)} (selisih ${fmt(ov+K.ga-K.gb-wr,1)})</div>`;
+  const ov=actPcs(l,'oven')/tr;
+  if(ov>0||K.ga>0||K.gb>0)h+=`<div class="lbm">Oven dan aging: oven ${fmt(ov,1)} + stok awal ${fmt(K.ga,1)} − stok akhir ${fmt(K.gb,1)} = ${fmt(ov+K.ga-K.gb,1)} trolley keluar ke wrapping</div>`;
   const co=actPcs(l,'cooker')/b,en=actPcs(l,'enc')/b;
   if(co>0||K.pa>0||K.pb>0)h+=`<div class="lbm">Pasta SF: cooker ${fmt(co,2)} + stok awal ${fmt(K.pa,2)} − stok akhir ${fmt(K.pb,2)} = ${fmt(co+K.pa-K.pb,2)} batch tersedia, encrusting memakai ${fmt(en,2)} (selisih ${fmt(co+K.pa-K.pb-en,2)})</div>`;
   return h===H0?'':h+'</div>'}).join('')+manualSummary()}
 function manualSummary(){
  const mo=MAN.reduce((a,k)=>a+(+D.manO[k]||0),0),mh=MAN.reduce((a,k)=>a+(+D.manH[k]||0),0),mn=MAN.reduce((a,k)=>a+(+D.mplan[k].mp||0),0),mt=MAN.reduce((a,k)=>a+(+D.manual[k].tb||0),0);
  if(!(mo>0||mh>0||mn>0||mt>0))return '';
- const wr=[0,1].reduce((a,l)=>a+(D.lines[l].on?actPcs(l,'wrap')/batchPcs(SK(l)):0),0),pk=[0,1].reduce((a,l)=>a+(D.lines[l].on?actPcs(l,'pack')/batchPcs(SK(l)):0),0);
+ const pk=[0,1].reduce((a,l)=>a+(D.lines[l].on?actPcs(l,'pack')/batchPcs(SK(l)):0),0);
  let h=`<div class="box" style="margin-bottom:10px"><b>Stasiun manual</b> <span class="mut">bucket, pouch, pcsan</span>`;
  MAN.forEach(k=>{const t=+D.manual[k].tb||0,o=+D.manO[k]||0,pc=t>0?o/t*100:0,c=lossCls(100-pc);h+=`<div class="lbh" style="margin-top:8px"><span class="lbn">${LB[k]}</span><span class="lbv ${t>0?c:''}">${fmt(o,2)} batch${t>0?` · ${fmt(pc,0)}% dari target ${fmt(t,2)}`:''} · ${D.manH[k]||0} dari ${D.mplan[k].mp||0} orang</span></div>`});
  h+=`<div class="lbm">Total manual ${fmt(mo,2)} batch dari ${fmt(mt,2)} target · hadir ${mh} dari kebutuhan ${mn} orang</div>`;
- if(wr>0||pk>0||mo>0)h+=`<div class="lbm">Neraca wrapping: wrapping ${fmt(wr,2)} batch, dipakai packing ${fmt(pk,2)} + manual ${fmt(mo,2)} = ${fmt(pk+mo,2)} (selisih ${fmt(wr-pk-mo,2)}, dari stok wrapped)</div>`;
+ if(pk>0||mo>0)h+=`<div class="lbm">Pemakaian output wrapping: packing ${fmt(pk,2)} + manual ${fmt(mo,2)} = ${fmt(pk+mo,2)} batch</div>`;
  return h+'</div>'}
 function skuObj(n){return D.skus.find(x=>x.n===n)||D.skus[0]}
 function renderRecap(){
