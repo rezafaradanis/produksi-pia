@@ -156,6 +156,8 @@ body.locked{min-height:100vh;background:radial-gradient(800px 520px at 18% 8%,rg
 @keyframes rise{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
 @keyframes grow{from{transform:scaleX(0)}to{transform:scaleX(1)}}
 @keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(214,52,42,.35)}50%{box-shadow:0 0 0 7px rgba(214,52,42,0)}}
+
+.qrow{display:flex;align-items:center;gap:6px;justify-content:flex-end}.qu{font-size:12px;color:var(--brand-2,#1d4ba0);font-weight:600}.qc{display:block;text-align:right;margin-top:2px}
 </style>
 </head>
 <body class="locked">
@@ -200,7 +202,7 @@ body.locked{min-height:100vh;background:radial-gradient(800px 520px at 18% 8%,rg
 
 <section class="tab" data-t="aktual" hidden>
  <div class="panel"><h2>Hasil produksi aktual</h2>
-  <p class="mut" style="margin:0 0 10px">Isi hasil produksi tiap proses. Aplikasi menghitung kecepatan aktual per mesin dan membandingkannya dengan kecepatan standar. Packing diisi dalam karton (1 karton = 60 sachet).</p>
+  <p class="mut" style="margin:0 0 10px">Isi hasil produksi tiap proses. Aplikasi menghitung kecepatan aktual per mesin dan membandingkannya dengan kecepatan standar. Isi sesuai satuan proses: encrusting dalam paket, oven dalam trolley, wrapping dan packing dalam batch (boleh desimal, misalnya 5,5). Konversi ke pcs tampil di sebelahnya.</p>
   <div id="actIn"></div>
   <div class="row" style="margin-top:10px">
    <label class="f"><span>Tanggal</span><input type="date" data-p="actDate" id="actDate"></label>
@@ -260,7 +262,7 @@ function defaults(){
   manual:{bucket:{target:3000,prod:15},pouch:{target:4000,prod:20},pcsan:{target:2000,prod:30},stok:0},
   encSpd:{w:100,r:60},
   pool:{cooker:{n:20,batch:500,cycle:150,yield:95},mixer:{n:8,batch:187.5,cycle:55,yield:95}},
-  act:[0,1].map(()=>({enc:{out:0,m:0,t:420},oven:{out:0,m:0,t:420},wrap:{out:0,m:0,t:420},pack:{out:0,m:0,t:420}})),useAct:false,actSrc:'input',actShift:1,actDate:(()=>{const d=new Date(),z=n=>String(n).padStart(2,'0');return d.getFullYear()+'-'+z(d.getMonth()+1)+'-'+z(d.getDate())})(),
+  act:[0,1].map(()=>({enc:{q:0,m:0,t:420},oven:{q:0,m:0,t:420},wrap:{q:0,m:0,t:420},pack:{q:0,m:0,t:420}})),useAct:false,actSrc:'input',actShift:1,actDate:(()=>{const d=new Date(),z=n=>String(n).padStart(2,'0');return d.getFullYear()+'-'+z(d.getMonth()+1)+'-'+z(d.getDate())})(),
   avail:[{encW:8,encR:18,oven:13,wrap:14,pack:1,rack:239904},{encW:4,encR:13,oven:12,wrap:14,pack:1,rack:239904}],
   mp:{cooker:{lo:0.5,la:0,fo:8,fa:0},mixer:{lo:1,la:0,fo:2,fa:0},enc:{lo:0.5,la:0,fo:1,fa:0},oven:{lo:0.25,la:0,fo:2,fa:0},aging:{lo:0,la:0,fo:2,fa:0},wrap:{lo:0.7143,la:0.7143,fo:0,fa:2.5},pack:{lo:0,la:0,fo:7.5,fa:0}}};
 }
@@ -276,7 +278,9 @@ const UN={cooker:'batch',mixer:'paket',enc:'paket',oven:'trolley',wrap:'batch',p
 function unitPcs(l,k){const b=batchPcs(SK(l));return k==='mixer'||k==='enc'?b/PAK():k==='oven'?TRL():b}
 function convTxt(l,k,ps){const s=SK(l);return k==='cooker'?`${fmt(ps*s.pasta/1000)} kg pasta`:k==='mixer'?`${fmt(ps*s.pastry/1000)} kg pastry`:k==='pack'?`${fmt(ps/CTN)} karton`:`${fmt(ps)} pcs`}
 function stdSpd(l,s){const A=D.avail[l],sk=SK(l);if(s==='enc'){const n=A.encW+A.encR;return n>0?(A.encW*D.encSpd.w+A.encR*D.encSpd.r)/n:0}return sk[s]}
-function actSpd(l,s){const a=D.act[l][s];if(!(a.out>0&&a.m>0&&a.t>0))return 0;return (s==='pack'?a.out*CTN:a.out)/(a.m*a.t)}
+function actPcs(l,s){const a=D.act[l][s];return (a.q>0?a.q:0)*unitPcs(l,s)}
+function actSpd(l,s){const a=D.act[l][s];const o=actPcs(l,s);if(!(o>0&&a.m>0&&a.t>0))return 0;return o/(a.m*a.t)}
+function actConv(l,s){const o=actPcs(l,s);return o>0?`= ${fmt(o)} pcs`+(s==='pack'?` · ${fmt(o/CTN)} karton`:''):'-'}
 function ratio(l,s){if(!D.useAct)return 1;const st=stdSpd(l,s);if(!(st>0))return 1;if(D.actSrc==='hist'){const h=histAvg(SK(l).n,s);return h?h.act/st:1}const a=actSpd(l,s);return a>0?a/st:1}
 function capsOf(l,c){
  const s=SK(l),L=D.lines[l],P=D.pool,A=D.avail[l],Heff=Math.max(1,D.H-L.co);
@@ -462,7 +466,7 @@ function buildStatic(){
 const AST=['enc','oven','wrap','pack'];
 function buildAct(){
  $('#useAct').checked=!!D.useAct;$('#actSrc').value=D.actSrc;$('#actDate').value=D.actDate;$('#actShift').value=D.actShift;
- $('#actIn').innerHTML=[0,1].map(l=>`<div class="box" style="margin-bottom:8px"><b>Line ${l+1}</b><div class="tw"><table class="lt"><thead><tr><th>Proses</th><th>Output<br>(pcs; packing: karton)</th><th>Mesin jalan<br>(rata-rata)</th><th>Menit jalan</th></tr></thead><tbody>${AST.map(s=>`<tr><td>${LB[s]}</td><td>${NI(`act.${l}.${s}.out`,D.act[l][s].out,'min="0"')}</td><td>${NI(`act.${l}.${s}.m`,D.act[l][s].m,'min="0" step="0.5"')}</td><td>${NI(`act.${l}.${s}.t`,D.act[l][s].t,'min="0"')}</td></tr>`).join('')}</tbody></table></div></div>`).join('');
+ $('#actIn').innerHTML=[0,1].map(l=>`<div class="box" style="margin-bottom:8px"><b>Line ${l+1}</b><div class="tw"><table class="lt"><thead><tr><th>Proses</th><th>Output<br>(satuan proses)</th><th>Mesin jalan<br>(rata-rata)</th><th>Menit jalan</th></tr></thead><tbody>${AST.map(s=>`<tr><td>${LB[s]}</td><td><div class="qrow">${NI(`act.${l}.${s}.q`,D.act[l][s].q||0,'min="0" step="0.1" style="width:84px"')}<b class="qu">${UN[s]}</b></div><small class="mut qc" data-qc="${l}.${s}">${actConv(l,s)}</small></td><td>${NI(`act.${l}.${s}.m`,D.act[l][s].m,'min="0" step="0.5"')}</td><td>${NI(`act.${l}.${s}.t`,D.act[l][s].t,'min="0"')}</td></tr>`).join('')}</tbody></table></div></div>`).join('');
 }
 let HIST=[],DB=null,histState='Memuat histori…';
 function histAvg(sku,s){let o=0,mt=0,sd=0,n=0,mn=1e9,mx=0;
@@ -478,7 +482,7 @@ async function saveHist(){
  const rows=[];
  for(let l=0;l<2;l++){
   const st={};let any=false;
-  AST.forEach(s=>{const a=D.act[l][s];if(actSpd(l,s)>0){any=true;st[s]={out:s==='pack'?a.out*CTN:a.out,m:a.m,t:a.t,std:stdSpd(l,s)}}});
+  AST.forEach(s=>{const a=D.act[l][s];if(actSpd(l,s)>0){any=true;st[s]={out:actPcs(l,s),m:a.m,t:a.t,std:stdSpd(l,s)}}});
   if(any)rows.push({work_date:date,shift:D.actShift,line:l+1,sku:SK(l).n,st,updated_at:new Date().toISOString()});
  }
  if(!rows.length){msg.textContent='Belum ada data aktual yang diisi.';return}
@@ -577,6 +581,7 @@ function actItems(){
  items.sort((x,y)=>y.loss-x.loss);return {items,miss};
 }
 function renderAct(){
+ document.querySelectorAll('[data-qc]').forEach(e=>{const [l,k]=e.dataset.qc.split('.');e.textContent=actConv(+l,k)});
  const {items,miss}=actItems();
  $('#actOut').innerHTML=(items.length?lossBars(items):'<p class="mut" style="margin:0">Belum ada data aktual. Isi hasil produksi di atas.</p>')+(items.length&&miss.length?`<p class="mut" style="margin:12px 0 0">Belum diisi: ${miss.join(', ')}.</p>`:'');
 }
