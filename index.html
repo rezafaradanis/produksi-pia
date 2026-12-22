@@ -238,7 +238,8 @@ input,select,button{font-size:16px}
  .row .f input,.row .f select{width:100%!important}
  .btn,#authBox button,button.pri{min-height:46px}
  #saveStart,#saveEnd,#savePlan,#reload{width:100%}
- body.isleader #planPanel{display:none}
+ #oldPlan[hidden]{display:none!important}
+body.isleader #planPanel{display:none}
  .planSum{margin-top:10px;padding:10px 12px;border-radius:12px;background:var(--soft);font-size:14px}
  /* tabel menjadi kartu */
  table.mpt,table.actt{display:block}
@@ -289,6 +290,12 @@ input,select,button{font-size:16px}
 </section>
 
 <section class="tab" data-t="rencana" hidden>
+ <div id="planSum" class="planSum"></div>
+ <div class="panel" id="planPanel"><h2>Rencana produksi <span class="mut" style="font-weight:400;font-size:13px">diisi admin</span></h2>
+  <div id="planIn"></div>
+  <div class="row" style="margin-top:10px"><button type="button" id="savePlan" class="btn pri">Simpan rencana</button><span class="mut" id="planMsg"></span></div>
+ </div>
+ <div hidden id="oldPlan">
  <div class="panel">
   <div class="row" style="margin-bottom:10px"><h2 style="margin:0">Rencana hari ini</h2>
    <label class="f">Waktu efektif per shift <input type="number" data-p="H" min="1" step="10"> menit</label>
@@ -305,6 +312,7 @@ input,select,button{font-size:16px}
   <p class="mut" style="margin:8px 0 0">L bisa mengisi posisi di proses mana pun. P hanya mengisi posisi "L atau P" dan boleh pindah ke proses lain yang punya posisi seperti itu.</p>
  </div>
  <div class="panel" id="manualOverride" hidden><h2>Jumlah mesin jalan (mode manual)</h2><div class="tw"><table class="lt" id="ovTable"></table></div></div>
+ </div>
 </section>
 
 <section class="tab" data-t="detail" hidden><div id="res"></div></section>
@@ -315,18 +323,14 @@ input,select,button{font-size:16px}
    <label class="f"><span>Shift</span><select data-p="actShift" data-n="1" id="actShift"><option value="1">1</option><option value="2">2</option><option value="3">3</option></select></label>
    <label class="f" id="areaWrap"><span>Area yang diisi</span><select data-p="areaSel" id="areaSel"><option value="cooker">Cooker</option><option value="mixer">Mixer</option><option value="enc">Encrusting</option><option value="oven">Oven dan aging</option><option value="wrap">Wrapping</option><option value="pack">Packing</option></select></label>
    <button type="button" id="reload" class="btn">Muat ulang</button></div>
-  <p class="mut" style="margin:8px 0 0" id="roleMsg"></p><div id="planSum" class="planSum"></div>
+  <p class="mut" style="margin:8px 0 0" id="roleMsg"></p>
  </div>
- <div class="panel" id="planPanel"><h2>1. Rencana produksi <span class="mut" style="font-weight:400;font-size:13px">diisi admin</span></h2>
-  <div id="planIn"></div>
-  <div class="row" style="margin-top:10px"><button type="button" id="savePlan" class="btn pri">Simpan rencana</button><span class="mut" id="planMsg"></span></div>
- </div>
- <div class="panel"><h2>2. Awal shift: absensi dan mesin jalan</h2>
+ <div class="panel"><h2>1. Awal shift: absensi dan mesin jalan</h2>
   <p class="mut" style="margin:0 0 10px">Diisi leader area di awal shift: jumlah mesin yang jalan di tiap line dan man power yang hadir. Hasil bisa dilihat semua area di tab Man Power.</p>
   <div id="startIn"></div>
   <div class="row" style="margin-top:10px"><button type="button" id="saveStart" class="btn pri">Simpan awal shift</button><span class="mut" id="startMsg"></span></div>
  </div>
- <div class="panel"><h2>3. Akhir shift: hasil produksi</h2>
+ <div class="panel"><h2>2. Akhir shift: hasil produksi</h2>
   <p class="mut" style="margin:0 0 10px">Diisi leader area di akhir shift sesuai satuan proses. Mixer, encrusting, dan oven punya dua kolom (batch dan sisanya dalam paket), misalnya 5 batch 3 paket. Konversi ke pcs tampil di bawah kolom.</p>
   <div id="actIn"></div>
   <div class="row" style="margin-top:10px"><button type="button" id="saveEnd" class="btn pri">Simpan akhir shift</button><span class="mut" id="histMsg"></span></div>
@@ -582,7 +586,7 @@ function buildStatic(){
  $('[data-p=H]').value=D.H;$('[data-p=mode]').value=D.mode;
  $('#linePlan').innerHTML=D.lines.map((L,l)=>`<div class="box"><b>Line ${l+1}</b>
   <label class="f"><span>Aktif</span><input type="checkbox" data-p="lines.${l}.on" ${L.on?'checked':''}></label>
-  <label class="f"><span>Varian &amp; gramasi</span><select data-p="lines.${l}.sku" data-n="1" class="skuSel"></select></label>
+  <label class="f"><span>Varian &amp; gramasi</span><select data-p="lines.${l}.sku" data-n="1" data-l="${l}" class="skuSel"></select></label>
   <label class="f"><span>Target output (pcs/shift, 0 = maksimalkan)</span>${NI(`lines.${l}.target`,L.target,'min="0" step="100"')}</label>
   <label class="f"><span>Changeover (menit, mengurangi waktu efektif)</span>${NI(`lines.${l}.co`,L.co,'min="0" step="5"')}</label>
   <label class="f"><span>Stok awal SF pasta (kg)</span>${NI(`lines.${l}.sfKg`,L.sfKg,'min="0" step="10"')}</label>
