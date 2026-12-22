@@ -202,7 +202,7 @@ body.locked{min-height:100vh;background:radial-gradient(800px 520px at 18% 8%,rg
 
 <section class="tab" data-t="aktual" hidden>
  <div class="panel"><h2>Hasil produksi aktual</h2>
-  <p class="mut" style="margin:0 0 10px">Isi hasil produksi tiap proses. Aplikasi menghitung kecepatan aktual per mesin dan membandingkannya dengan kecepatan standar. Isi sesuai satuan proses: encrusting dalam paket, oven dalam trolley, wrapping dan packing dalam batch (boleh desimal, misalnya 5,5). Konversi ke pcs tampil di sebelahnya.</p>
+  <p class="mut" style="margin:0 0 10px">Isi per shift: pilih tanggal dan shift di bawah, lalu isi hasil tiap proses. Rekap harian (jumlah semua shift) ada di tab Histori. Aplikasi menghitung kecepatan aktual per mesin dan membandingkannya dengan kecepatan standar. Isi sesuai satuan proses. Mixer, encrusting, dan oven punya dua kolom (batch dan sisanya dalam paket atau trolley), misalnya 5 batch 3 paket. Konversi ke pcs tampil di bawah kolom.</p>
   <div id="actIn"></div>
   <div class="row" style="margin-top:10px">
    <label class="f"><span>Tanggal</span><input type="date" data-p="actDate" id="actDate"></label>
@@ -211,7 +211,7 @@ body.locked{min-height:100vh;background:radial-gradient(800px 520px at 18% 8%,rg
    <span class="mut" id="histMsg"></span>
   </div>
  </div>
- <div class="panel"><h2>Loss capacity hari ini</h2>
+ <div class="panel"><h2 id="actTitle">Hasil shift ini</h2>
   <div id="actOut"></div>
   <div class="row" style="margin-top:12px;border-top:1px solid var(--ln);padding-top:12px">
    <label class="f"><span>Pakai kecepatan aktual untuk perencanaan</span><input type="checkbox" data-p="useAct" id="useAct"></label>
@@ -221,6 +221,11 @@ body.locked{min-height:100vh;background:radial-gradient(800px 520px at 18% 8%,rg
 </section>
 
 <section class="tab" data-t="histori" hidden>
+ <div class="panel"><h2>Rekap harian</h2>
+  <p class="mut" style="margin:0 0 10px">Jumlah semua shift pada tanggal yang dipilih, dibandingkan dengan target hari.</p>
+  <div class="row" style="margin-bottom:10px"><label class="f"><span>Tanggal</span><input type="date" data-p="recapDate" id="recapDate"></label></div>
+  <div id="recapOut"></div>
+ </div>
  <div class="panel"><h2>Loss capacity rata-rata (histori)</h2>
   <p class="mut" style="margin:0 0 10px">Rata-rata dibobot menit mesin jalan, diurutkan dari loss terbesar. Itu kandidat perbaikan pertama.</p>
   <div id="histOut"></div>
@@ -258,7 +263,7 @@ function defaults(){
  const hd={cooker:[26,0],mixer:[16,0],enc:[20,0],oven:[10,0],aging:[4,0],wrap:[20,25],pack:[15,0],bucket:[1,4],pouch:[1,4],pcsan:[1,4]};
  const hadir={};ST.forEach(s=>hadir[s]={L:hd[s][0],P:hd[s][1]});
  return {H:420,mode:'auto',pak:4,trolley:{n:2856},skus,hadir,
-  lines:[{on:true,sku:0,target:0,co:0,sfKg:0,packOff:false,cfg:zeroC()},{on:true,sku:1,target:0,co:0,sfKg:0,packOff:false,cfg:zeroC()}],
+  lines:[{on:true,sku:0,tgtCtn:0,target:0,co:0,sfKg:0,packOff:false,cfg:zeroC()},{on:true,sku:1,tgtCtn:0,target:0,co:0,sfKg:0,packOff:false,cfg:zeroC()}],
   manual:{bucket:{target:3000,prod:15},pouch:{target:4000,prod:20},pcsan:{target:2000,prod:30},stok:0},
   encSpd:{w:100,r:60},
   pool:{cooker:{n:20,batch:500,cycle:150,yield:95},mixer:{n:8,batch:187.5,cycle:55,yield:95}},
@@ -275,12 +280,17 @@ const PAK=()=>D.pak>0?D.pak:4;
 const TRL=()=>D.trolley&&D.trolley.n>0?D.trolley.n:2856;
 const batchPcs=s=>s.batch>0?s.batch:Math.round(83333*20/(s.g||20));
 const UN={cooker:'batch',mixer:'paket',enc:'paket',oven:'trolley',wrap:'batch',pack:'batch'};
-function unitPcs(l,k){const b=batchPcs(SK(l));return k==='mixer'||k==='enc'?b/PAK():k==='oven'?TRL():b}
+function unitOf(sk,k){const b=batchPcs(sk);return k==='mixer'||k==='enc'?b/PAK():k==='oven'?TRL():b}
+function unitPcs(l,k){return unitOf(SK(l),k)}
 function convTxt(l,k,ps){const s=SK(l);return k==='cooker'?`${fmt(ps*s.pasta/1000)} kg pasta`:k==='mixer'?`${fmt(ps*s.pastry/1000)} kg pastry`:k==='pack'?`${fmt(ps/CTN)} karton`:`${fmt(ps)} pcs`}
-function stdSpd(l,s){const A=D.avail[l],sk=SK(l);if(s==='enc'){const n=A.encW+A.encR;return n>0?(A.encW*D.encSpd.w+A.encR*D.encSpd.r)/n:0}return sk[s]}
-function actPcs(l,s){const a=D.act[l][s];return (a.q>0?a.q:0)*unitPcs(l,s)}
-function actSpd(l,s){const a=D.act[l][s];const o=actPcs(l,s);if(!(o>0&&a.m>0&&a.t>0))return 0;return o/(a.m*a.t)}
-function actConv(l,s){const o=actPcs(l,s);return o>0?`= ${fmt(o)} pcs`+(s==='pack'?` · ${fmt(o/CTN)} karton`:''):'-'}
+function stdSpd(l,s){const A=D.avail[l],sk=SK(l);if(s==='cooker'||s==='mixer'){const P=D.pool[s];return P.batch*1000/Math.max(1,s==='cooker'?sk.pasta:sk.pastry)/Math.max(1,P.cycle)*P.yield/100}if(s==='enc'){const n=A.encW+A.encR;return n>0?(A.encW*D.encSpd.w+A.encR*D.encSpd.r)/n:0}return sk[s]}
+const AST=['cooker','mixer','enc','oven','wrap','pack'];
+const DUAL=s=>s==='mixer'||s==='enc'||s==='oven';
+function ACT(l,s){const x=D.act[l];return x[s]||(x[s]={q:0,qb:0,m:0,t:420})}
+function STK(l){const x=D.act[l];return x.stk||(x.stk={pa:0,pb:0,ga:0,gb:0})}
+function actPcs(l,s){const same=s==='wrap'&&D.act[l].wrapSame!==false,a=ACT(l,same?'pack':s);return (a.qb>0?a.qb:0)*batchPcs(SK(l))+(a.q>0?a.q:0)*unitPcs(l,s)}
+function actSpd(l,s){const a=ACT(l,s),o=actPcs(l,s);if(!(o>0&&a.m>0&&a.t>0))return 0;return o/(a.m*a.t)}
+function actConv(l,s){const o=actPcs(l,s);if(!(o>0))return '-';const sk=SK(l);return `= ${fmt(o)} pcs`+(DUAL(s)?` · ${fmt(o/unitPcs(l,s),2)} ${UN[s]}`:'')+(s==='pack'||s==='wrap'?` · ${fmt(o/CTN)} karton`:s==='cooker'?` · ${fmt(o*sk.pasta/1000)} kg pasta`:s==='mixer'?` · ${fmt(o*sk.pastry/1000)} kg pastry`:'')}
 function ratio(l,s){if(!D.useAct)return 1;const st=stdSpd(l,s);if(!(st>0))return 1;if(D.actSrc==='hist'){const h=histAvg(SK(l).n,s);return h?h.act/st:1}const a=actSpd(l,s);return a>0?a/st:1}
 function capsOf(l,c){
  const s=SK(l),L=D.lines[l],P=D.pool,A=D.avail[l],Heff=Math.max(1,D.H-L.co);
@@ -414,6 +424,7 @@ function onEdit(e){
  if(t.dataset.n)v=Number(v);
  if(t.type==='number'&&t.min!==''&&v<+t.min)v=+t.min;
  setP(D,p,v);
+ if(p==='actDate'||p==='actShift'){loadAct();buildAct()}else if(p.endsWith('.wrapSame'))buildAct();else if(p==='recapDate')renderRecap();
  if(p.startsWith('skus.')){const i=+p.split('.')[1];D.skus[i].est=false;if(p.endsWith('.n'))fillSkuOptions();updEst()}
  clearTimeout(timer);timer=setTimeout(recalc,e.type==='change'?0:250);
 }
@@ -463,10 +474,28 @@ function buildStatic(){
  <p class="mut"><span class="est">estimasi</span> hilang dari baris varian setelah Anda mengubah salah satu angkanya.</p>`;
  fillSkuOptions();updEst();buildAct();
 }
-const AST=['enc','oven','wrap','pack'];
 function buildAct(){
  $('#useAct').checked=!!D.useAct;$('#actSrc').value=D.actSrc;$('#actDate').value=D.actDate;$('#actShift').value=D.actShift;
- $('#actIn').innerHTML=[0,1].map(l=>`<div class="box" style="margin-bottom:8px"><b>Line ${l+1}</b><div class="tw"><table class="lt"><thead><tr><th>Proses</th><th>Output<br>(satuan proses)</th><th>Mesin jalan<br>(rata-rata)</th><th>Menit jalan</th></tr></thead><tbody>${AST.map(s=>`<tr><td>${LB[s]}</td><td><div class="qrow">${NI(`act.${l}.${s}.q`,D.act[l][s].q||0,'min="0" step="0.1" style="width:84px"')}<b class="qu">${UN[s]}</b></div><small class="mut qc" data-qc="${l}.${s}">${actConv(l,s)}</small></td><td>${NI(`act.${l}.${s}.m`,D.act[l][s].m,'min="0" step="0.5"')}</td><td>${NI(`act.${l}.${s}.t`,D.act[l][s].t,'min="0"')}</td></tr>`).join('')}</tbody></table></div></div>`).join('');
+ const cell=(l,s)=>{const a=ACT(l,s),same=s==='wrap'&&D.act[l].wrapSame!==false,cv=`<small class="mut qc" data-qc="${l}.${s}">${actConv(l,s)}</small>`;
+  if(same)return `<span class="mut">sama dengan packing</span>`+cv;
+  const q=`<div class="qrow">${NI(`act.${l}.${s}.q`,a.q||0,'min="0" step="0.1" style="width:76px"')}<b class="qu">${UN[s]}</b></div>`;
+  const qb=DUAL(s)?`<div class="qrow">${NI(`act.${l}.${s}.qb`,a.qb||0,'min="0" step="1" style="width:76px"')}<b class="qu">batch</b></div>`:'';
+  return qb+q+cv};
+ $('#actIn').innerHTML=[0,1].map(l=>{const K=STK(l);return `<div class="box" style="margin-bottom:8px"><div class="row" style="justify-content:space-between"><b>Line ${l+1} · ${esc(SK(l).n)}</b><label class="f"><span>Target hari (karton)</span>${NI(`lines.${l}.tgtCtn`,D.lines[l].tgtCtn||0,'min="0" step="100" style="width:96px"')}</label></div><div class="tw"><table class="lt"><thead><tr><th>Proses</th><th>Output shift<br>(satuan proses)</th><th>Mesin jalan<br>(rata-rata)</th><th>Menit jalan</th></tr></thead><tbody>${AST.map(s=>`<tr><td>${LB[s]}</td><td>${cell(l,s)}</td><td>${NI(`act.${l}.${s}.m`,ACT(l,s).m,'min="0" step="0.5"')}</td><td>${NI(`act.${l}.${s}.t`,ACT(l,s).t,'min="0"')}</td></tr>`).join('')}</tbody></table></div>
+ <div class="row" style="margin-top:8px"><label class="f"><span>Wrapping sama dengan packing</span><input type="checkbox" data-p="act.${l}.wrapSame" ${D.act[l].wrapSame!==false?'checked':''}></label>
+ <label class="f"><span>Stok SF pasta awal (batch)</span>${NI(`act.${l}.stk.pa`,K.pa,'min="0" step="0.25" style="width:76px"')}</label><label class="f"><span>akhir</span>${NI(`act.${l}.stk.pb`,K.pb,'min="0" step="0.25" style="width:76px"')}</label>
+ <label class="f"><span>Stok oven dan aging awal (trolley)</span>${NI(`act.${l}.stk.ga`,K.ga,'min="0" step="1" style="width:76px"')}</label><label class="f"><span>akhir</span>${NI(`act.${l}.stk.gb`,K.gb,'min="0" step="1" style="width:76px"')}</label></div></div>`}).join('');
+}
+function loadAct(){
+ [0,1].forEach(l=>{
+  const r=HIST.find(e=>e.date===D.actDate&&+e.shift===+D.actShift&&+e.line===l+1),mt=(r&&r.st&&r.st.meta)||{};
+  AST.forEach(s=>{const x=r&&r.st&&r.st[s];
+   if(!x){D.act[l][s]={q:0,qb:0,m:0,t:420};return}
+   const b=batchPcs(SK(l)),u=unitPcs(l,s);let qb=0,q=x.out/u;
+   if(DUAL(s)){qb=Math.floor(x.out/b+1e-6);q=Math.round((x.out-qb*b)/u*100)/100}else q=Math.round(q*100)/100;
+   D.act[l][s]={q,qb,m:x.m,t:x.t}});
+  D.act[l].wrapSame=mt.wrapSame!==false;D.act[l].stk=Object.assign({pa:0,pb:0,ga:0,gb:0},mt.stk||{});
+  if(mt.tgt>0)D.lines[l].tgtCtn=mt.tgt});
 }
 let HIST=[],DB=null,histState='Memuat histori…';
 function histAvg(sku,s){let o=0,mt=0,sd=0,n=0,mn=1e9,mx=0;
@@ -482,7 +511,8 @@ async function saveHist(){
  const rows=[];
  for(let l=0;l<2;l++){
   const st={};let any=false;
-  AST.forEach(s=>{const a=D.act[l][s];if(actSpd(l,s)>0){any=true;st[s]={out:actPcs(l,s),m:a.m,t:a.t,std:stdSpd(l,s)}}});
+  AST.forEach(s=>{const a=ACT(l,s);if(actSpd(l,s)>0){any=true;st[s]={out:actPcs(l,s),m:a.m,t:a.t,std:stdSpd(l,s)}}});
+  if(any)st.meta={tgt:D.lines[l].tgtCtn||0,stk:{...STK(l)},wrapSame:D.act[l].wrapSame!==false};
   if(any)rows.push({work_date:date,shift:D.actShift,line:l+1,sku:SK(l).n,st,updated_at:new Date().toISOString()});
  }
  if(!rows.length){msg.textContent='Belum ada data aktual yang diisi.';return}
@@ -499,6 +529,7 @@ async function loadHist(){
  renderHist();renderAct();recalc();
 }
 function renderHist(){
+ renderRecap();
  const el=$('#histOut');if(!el)return;
  if(!HIST.length){el.innerHTML=`<p class="mut" style="margin:0">${esc(histState)}</p>`;return}
  const skus=[...new Set(HIST.map(e=>e.sku))],items=[];
@@ -576,14 +607,50 @@ function lossBars(items){
   return `<div><div class="lbh"><span class="lbn">${it.label}</span><span class="lbv ${c}">${fmt(loss,1)}% loss</span></div><div class="lbbar"><i class="${c}" style="width:${w}%"></i></div><div class="lbm">aktual ${fmt(it.act,1)} dari standar ${fmt(it.std,1)} pcs/mnt/mesin${it.note?' · '+it.note:''}</div></div>`}).join('')+'</div>'}
 function actItems(){
  const items=[],miss=[];
- [0,1].forEach(l=>AST.forEach(s=>{const st=stdSpd(l,s),ac=actSpd(l,s),a=D.act[l][s];
+ [0,1].forEach(l=>AST.forEach(s=>{const st=stdSpd(l,s),ac=actSpd(l,s),a=ACT(l,s);
   if(ac>0&&st>0)items.push({label:`Line ${l+1} · ${LB[s]}`,std:st,act:ac,loss:100-ac/st*100,note:`hilang ${fmt((st-ac)*a.m*a.t)} pcs/shift`});else miss.push(`Line ${l+1} ${LB[s]}`)}));
  items.sort((x,y)=>y.loss-x.loss);return {items,miss};
+}
+function shiftSummary(){
+ return [0,1].map(l=>{
+  if(!D.lines[l].on)return '';
+  const sk=SK(l),b=batchPcs(sk),tr=TRL(),K=STK(l),ck=actPcs(l,'pack')/CTN,tg=(D.lines[l].tgtCtn||0)/3;
+  let h=`<div class="box" style="margin-bottom:10px"><b>Line ${l+1} · ${esc(sk.n)}</b>`,H0=h;
+  if(ck>0||tg>0){const pct=tg>0?ck/tg*100:0,c=lossCls(100-pct);h+=`<div class="lbh" style="margin-top:8px"><span class="lbn">Output packing shift ini</span><span class="lbv ${tg>0?c:''}">${fmt(ck)} karton${tg>0?` · ${fmt(pct,0)}% dari target ${fmt(tg)}`:''}</span></div>`+(tg>0?`<div class="lbbar"><i class="${c}" style="width:${Math.max(0,Math.min(100,pct))}%"></i></div>`:'')}
+  const ov=actPcs(l,'oven')/tr,wr=actPcs(l,'wrap')/tr;
+  if(ov>0||K.ga>0||K.gb>0)h+=`<div class="lbm">Oven dan aging: oven ${fmt(ov,1)} + stok awal ${fmt(K.ga,1)} − stok akhir ${fmt(K.gb,1)} = ${fmt(ov+K.ga-K.gb,1)} trolley tersedia, wrapping mengambil ${fmt(wr,1)} (selisih ${fmt(ov+K.ga-K.gb-wr,1)})</div>`;
+  const co=actPcs(l,'cooker')/b,en=actPcs(l,'enc')/b;
+  if(co>0||K.pa>0||K.pb>0)h+=`<div class="lbm">Pasta SF: cooker ${fmt(co,2)} + stok awal ${fmt(K.pa,2)} − stok akhir ${fmt(K.pb,2)} = ${fmt(co+K.pa-K.pb,2)} batch tersedia, encrusting memakai ${fmt(en,2)} (selisih ${fmt(co+K.pa-K.pb-en,2)})</div>`;
+  return h===H0?'':h+'</div>'}).join('')}
+function skuObj(n){return D.skus.find(x=>x.n===n)||D.skus[0]}
+function renderRecap(){
+ const el=$('#recapOut');if(!el)return;
+ const d=D.recapDate||D.actDate;$('#recapDate').value=d;
+ let h='';
+ [1,2].forEach(l=>{
+  const rows=HIST.filter(e=>e.date===d&&+e.line===l).sort((x,y)=>x.shift-y.shift);if(!rows.length)return;
+  const n=new Set(rows.map(e=>+e.shift)).size,tgt=Math.max(0,...rows.map(e=>(e.st&&e.st.meta&&e.st.meta.tgt)||0));
+  const un=(r,s)=>{const x=r&&r.st&&r.st[s];return x&&x.out>0?x.out/unitOf(skuObj(r.sku),s):null};
+  const pk=rows.reduce((t,r)=>t+((r.st&&r.st.pack&&r.st.pack.out)||0),0)/CTN,pr=tgt*n/3;
+  h+=`<div class="box" style="margin-bottom:10px"><b>Line ${l} · ${esc(rows[0].sku)}</b> <span class="mut">· ${n} dari 3 shift terisi</span>`;
+  if(tgt>0){const p1=pk/pr*100,p2=pk/tgt*100,c=lossCls(100-p1);h+=`<div class="lbh" style="margin-top:8px"><span class="lbn">Packing ${fmt(pk)} karton</span><span class="lbv ${c}">${fmt(p1,0)}% dari target sampai shift ini (${fmt(pr)})</span></div><div class="lbbar"><i class="${c}" style="width:${Math.max(0,Math.min(100,p1))}%"></i></div><div class="lbm">${fmt(p2,0)}% dari target hari penuh (${fmt(tgt)} karton)</div>`}
+  else h+=`<div class="lbm" style="margin-top:6px">Packing ${fmt(pk)} karton. Isi target hari di tab Aktual untuk melihat capaian.</div>`;
+  h+=`<div class="tw" style="margin-top:8px"><table class="lt"><thead><tr><th>Proses</th><th>Shift 1</th><th>Shift 2</th><th>Shift 3</th><th>Total hari</th><th>Loss</th></tr></thead><tbody>`;
+  AST.forEach(s=>{const v=[1,2,3].map(sh=>un(rows.find(r=>+r.shift===sh),s)),tot=v.reduce((t,x)=>t+(x||0),0);
+   let o=0,mt=0,sd=0;rows.forEach(r=>{const x=r.st&&r.st[s];if(x&&x.m*x.t>0&&x.out>0){o+=x.out;mt+=x.m*x.t;sd+=(x.std||0)*x.m*x.t}});
+   const loss=mt>0&&sd>0?100-(o/mt)/(sd/mt)*100:null;
+   h+=`<tr><td>${LB[s]} <small class="mut">${UN[s]}</small></td>`+v.map(x=>`<td>${x==null?'-':fmt(x,2)}</td>`).join('')+`<td><b>${tot>0?fmt(tot,2):'-'}</b></td><td>${loss==null?'-':`<span class="lbv ${lossCls(loss)}">${fmt(loss,1)}%</span>`}</td></tr>`});
+  const f=rows[0].st&&rows[0].st.meta&&rows[0].st.meta.stk,g=rows[rows.length-1].st&&rows[rows.length-1].st.meta&&rows[rows.length-1].st.meta.stk;
+  h+='</tbody></table></div>';
+  if(f&&g)h+=`<div class="lbm">Stok oven dan aging: ${fmt(f.ga,1)} → ${fmt(g.gb,1)} trolley · stok SF pasta: ${fmt(f.pa,2)} → ${fmt(g.pb,2)} batch</div>`;
+  h+='</div>'});
+ el.innerHTML=h||'<p class="mut" style="margin:0">Belum ada data tersimpan untuk tanggal ini.</p>';
 }
 function renderAct(){
  document.querySelectorAll('[data-qc]').forEach(e=>{const [l,k]=e.dataset.qc.split('.');e.textContent=actConv(+l,k)});
  const {items,miss}=actItems();
- $('#actOut').innerHTML=(items.length?lossBars(items):'<p class="mut" style="margin:0">Belum ada data aktual. Isi hasil produksi di atas.</p>')+(items.length&&miss.length?`<p class="mut" style="margin:12px 0 0">Belum diisi: ${miss.join(', ')}.</p>`:'');
+ $('#actTitle').textContent=`Hasil shift ini · ${D.actDate} · shift ${D.actShift}`;
+ $('#actOut').innerHTML=shiftSummary()+(items.length?lossBars(items):'<p class="mut" style="margin:0">Belum ada data aktual. Isi hasil produksi di atas.</p>')+(items.length&&miss.length?`<p class="mut" style="margin:12px 0 0">Belum diisi: ${miss.join(', ')}.</p>`:'');
 }
 
 /* ---------- compute & render ---------- */
