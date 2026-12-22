@@ -994,6 +994,9 @@ function signupForm(msg){
 }
 let LIVE=null,_lt,DIRTY=false,_lh=0,_dn=0;
 document.addEventListener('input',e=>{const t=e.target;if(t&&t.closest&&t.closest('.wrap')&&t.matches('input,select,textarea'))DIRTY=true},true);
+/* kolom angka: klik saat isinya 0 -> kosong otomatis; kalau ditinggal kosong, kembali 0 */
+document.addEventListener('focusin',e=>{const t=e.target;if(t&&t.matches&&t.matches('input[type=number]:not([readonly]):not([disabled])')&&t.value!==''&&+t.value===0){t.dataset.z='1';t.value=''}});
+document.addEventListener('focusout',e=>{const t=e.target;if(t&&t.dataset&&t.dataset.z==='1'){delete t.dataset.z;if(t.value==='')t.value='0'}});
 function livePill(on){let e=document.getElementById('livePill');if(!e){const u=document.getElementById('userbar');if(!u)return;u.insertAdjacentHTML('afterbegin','<span id="livePill" style="font-weight:700;margin-right:8px"></span>');e=document.getElementById('livePill')}e.textContent=on?'● live':'○ offline';e.style.color=on?'#7dffb0':'#ffb4ab'}
 function liveRefresh(){clearTimeout(_lt);_lt=setTimeout(async()=>{
  if(!SB||!ME||!ME.approved)return;
