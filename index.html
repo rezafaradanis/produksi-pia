@@ -282,8 +282,8 @@ input,select,button{font-size:16px}
 
 <section class="tab" data-t="ringkas">
  <div class="row" id="realF" style="margin:4px 0 8px;align-items:flex-end"></div>
+ <div class="kpis" id="real" style="grid-template-columns:repeat(auto-fit,minmax(300px,1fr))"></div>
  <div class="kpis" id="kpis"></div>
- <div class="kpis" id="real"></div>
  <div id="flow"></div>
  <div class="panel"><h2>Rekomendasi</h2><ul class="ins" id="ins"></ul><div id="warn"></div></div>
 </section>
@@ -752,9 +752,11 @@ function renderReal(){
  const fe=$('#realF');if(fe&&!fe.contains(document.activeElement))fe.innerHTML=`<label class="f"><span>Tanggal</span><input type="date" data-rf="d" value="${X.d}"></label><label class="f"><span>Shift</span><select data-rf="s"><option value="all"${X.sh==='all'?' selected':''}>Semua shift</option>${[1,2,3].map(n=>`<option value="${n}"${String(X.sh)===String(n)?' selected':''}>Shift ${n}</option>`).join('')}</select></label>`;
  const o=outReal(),m=mpTot(),po=o.tg>0?o.act/o.tg*100:null,pm=m.need>0?m.have/m.need*100:null;
  const cls=(v,lo)=>v==null?'':v>=lo?'good':'bad';
- const per=X.sh==='all'?'hari':'shift '+X.sh,ttl=dl(X.d)+' · '+(X.sh==='all'?'semua shift':'shift '+X.sh);
- el.innerHTML=`<div class="kpi k1"><i class="ki"><svg class="ti" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 8l-9-5-9 5v8l9 5 9-5zM3 8l9 5 9-5M12 13v8"/></svg></i><small>Output aktual vs target ${per}</small><b class="${cls(po,90)}">${po==null?'-':fmt(po,0)+'%'}</b><div class="kbar"><i class="${po!=null&&po<90?'x':''}" style="width:${Math.max(0,Math.min(100,po||0))}%"></i></div><span class="s">${o.tg>0?`${fmt(o.act)} dari ${fmt(o.tg)} karton`:(o.act>0?`${fmt(o.act)} karton. Target belum diisi admin`:'Belum ada data. Target belum diisi admin')}${o.L.map(x=>x.tg>0||x.act>0?`<br>Line ${x.l+1}: ${fmt(x.act)} / ${fmt(x.tg)} ctn${x.tg>0?' ('+fmt(x.act/x.tg*100,0)+'%)':''}`:'').join('')}</span></div>
- <div class="kpi k3"><i class="ki"><svg class="ti" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6M17 11a3 3 0 100-6M21 20c0-2.6-1.7-4.8-4-5.6"/></svg></i><small>Kehadiran man power · ${X.sh==='all'?'semua shift':'shift '+X.sh}</small><b class="${cls(pm,100)}">${pm==null?'-':fmt(pm,0)+'%'}</b><div class="kbar"><i class="${pm!=null&&pm<100?'x':''}" style="width:${Math.max(0,Math.min(100,pm||0))}%"></i></div><span class="s">${m.nf?`Hadir ${fmt(m.have)} dari target ${fmt(m.need)} orang`:'Belum ada absensi diisi'}${m.nf&&m.nf<m.nt?`<br>${m.nf} dari ${m.nt} isian area sudah terisi`:''}</span></div>`}
+ const one=X.sh!=='all',ttl=one?'shift '+X.sh:'semua shift';
+ const pl=o.L.map(x=>{const sk=SK(x.l),bt=x.tg*CTN/batchPcs(sk);return x.tg>0||x.act>0?`<div>Line ${x.l+1} · ${esc(sk.n)}: <b>${fmt(x.tg)}</b> karton · ${fmt(bt,1)} batch${x.tg>0?` <span class="mut">(aktual ${fmt(x.act)}, ${fmt(x.act/x.tg*100,0)}%)</span>`:x.act>0?` <span class="mut">(aktual ${fmt(x.act)})</span>`:''}</div>`:`<div class="mut">Line ${x.l+1}: target belum diisi admin</div>`}).join('');
+ const E=window.EST,pn=X.shifts.reduce((t,n)=>t+AST.reduce((a,k)=>a+(+X.ar(k,n)||0),0)+MAN.reduce((a,k)=>a+(+X.mp(k,n)||0),0),0);
+ el.innerHTML=`<div class="kpi k1"><i class="ki"><svg class="ti" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 8l-9-5-9 5v8l9 5 9-5zM3 8l9 5 9-5M12 13v8"/></svg></i><small>Target output ${one?'per shift':'harian'} · ${ttl}</small><b>${fmt(o.tg)} ctn</b><span class="s">${pl}</span><div class="kbar"><i class="${po!=null&&po<90?'x':''}" style="width:${Math.max(0,Math.min(100,po||0))}%"></i></div><span class="s"><b class="${cls(po,90)}" style="font-size:18px">${po==null?'-':fmt(po,0)+'%'}</b> terealisasi${o.tg>0?`: ${fmt(o.act)} dari ${fmt(o.tg)} karton`:(o.act>0?`: ${fmt(o.act)} karton`:'. Belum ada data aktual')}${E&&one&&+X.sh===+D.actShift?`<br>Estimasi kapasitas shift ini: ${fmt(E.ctn)} ctn`:''}</span></div>
+ <div class="kpi k3"><i class="ki"><svg class="ti" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6M17 11a3 3 0 100-6M21 20c0-2.6-1.7-4.8-4-5.6"/></svg></i><small>Man power · ${ttl}</small><b>${m.nf?fmt(m.have)+' / '+fmt(m.need):'- / '+fmt(pn)}</b><span class="s">${m.nf?'hadir / dibutuhkan (orang)':'hadir / dibutuhkan. Belum ada absensi diisi'}</span><div class="kbar"><i class="${pm!=null&&pm<100?'x':''}" style="width:${Math.max(0,Math.min(100,pm||0))}%"></i></div><span class="s"><b class="${cls(pm,100)}" style="font-size:18px">${pm==null?'-':fmt(pm,0)+'%'}</b> kehadiran${m.nf?`: hadir ${fmt(m.have)} dari target ${fmt(m.need)} orang`:''}${pn>0?`<br>Kebutuhan rencana admin semua area: ${fmt(pn)} orang`:''}${m.nf&&m.nf<m.nt?`<br>${m.nf} dari ${m.nt} isian area sudah terisi`:''}</span></div>`}
 document.addEventListener('change',e=>{const t=e.target;if(!t.dataset||!t.dataset.rf)return;
  if(t.dataset.rf==='d'){if(!t.value)return;D.actDate=t.value}else{D.realShift=t.value;if(t.value!=='all')D.actShift=+t.value}
  loadPlan();loadStart();loadAct();buildAll();recalc()});
@@ -1070,10 +1072,9 @@ const FS=['cooker','mixer','enc','oven','aging','wrap','pack'];
 function renderSummary(C,M,ev,N,plan,reasons,kg,need,have){
  const tl=topLoss(),pct=have>0?Math.min(100,need/have*100):0;
  const bns=D.lines.map((L,l)=>L.on?`Line ${l+1}: ${LB[ev.Ls[l].bn]||'-'}`:null).filter(Boolean);
+ window.EST={ctn:ev.packPcs/CTN,kg};
  $('#kpis').innerHTML=`
- <div class="kpi k1"><i class="ki"><svg class="ti" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 8l-9-5-9 5v8l9 5 9-5zM3 8l9 5 9-5M12 13v8"/></svg></i><small>Estimasi output per shift</small><b>${fmt(ev.packPcs/CTN)} ctn</b><span class="s">${fmt(D.lines.reduce((a,L,l)=>a+(L.on?ev.Ls[l].packOut*ev.Ls[l].caps.Heff/batchPcs(SK(l)):0),0),1)} batch di packing · manual ${fmt(ev.manualPcs/B20(),2)} batch · ${fmt(kg)} kg</span></div>
  <div class="kpi k2"><i class="ki"><svg class="ti" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h18l-7 9v6l-4 2v-8z"/></svg></i><small>Bottleneck</small><b style="font-size:19px">${bns.length?bns.map(esc).join('<br>'):'-'}</b><span class="s">Proses yang membatasi output</span></div>
- <div class="kpi k3"><i class="ki"><svg class="ti" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6M17 11a3 3 0 100-6M21 20c0-2.6-1.7-4.8-4-5.6"/></svg></i><small>Man power dibutuhkan / hadir</small><b class="${plan.ok?'good':'bad'}">${fmt(need)} / ${fmt(have)}</b><div class="kbar"><i class="${plan.ok?'':'x'}" style="width:${pct}%"></i></div><span class="s">${plan.ok?'Cukup untuk rencana ini':`Kurang ${plan.short} orang`}</span></div>
  <div class="kpi k4"><i class="ki"><svg class="ti" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7l6 6 4-4 8 8M21 11v6h-6"/></svg></i><small>Loss capacity terbesar</small><b class="${tl&&tl.loss>15?'bad':''}">${tl?fmt(tl.loss,1)+'%':'-'}</b><span class="s">${tl?esc(tl.label)+' · '+tl.src:'Belum ada data aktual'}</span></div>`;
  let f='';
  D.lines.forEach((L,l)=>{
