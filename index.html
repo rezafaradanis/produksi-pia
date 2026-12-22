@@ -550,7 +550,7 @@ function onEdit(e){
  let v=t.type==='checkbox'?t.checked:t.type==='number'?(parseFloat(t.value)||0):t.value;
  if(t.dataset.n)v=Number(v);
  if(t.type==='number'&&t.min!==''&&v<+t.min)v=+t.min;
- setP(D,p,v);
+ if(/^avail\.\d\.rackT$/.test(p))D.avail[+p.split('.')[1]].rack=Math.round(v*TRL());else setP(D,p,v);
  if(p==='actDate'||p==='actShift'){loadPlan();loadStart();loadAct();buildAll()}
  else if(p==='areaSel'){buildStart();buildAct();applyRole()}
  else if(p==='jk'||p==='ji'){if(p==='jk'){D.H=Math.round(D.jk*60);const h=$('[data-p=H]');if(h)h.value=D.H}planInfo()}
@@ -597,8 +597,8 @@ function buildStatic(){
  ${['cooker','mixer'].map(k=>`<tr><td>${LB[k]}</td><td>${NI(`pool.${k}.n`,D.pool[k].n,'min="0"')}</td><td>${NI(`pool.${k}.batch`,D.pool[k].batch,'min="0"')}</td><td>${NI(`pool.${k}.cycle`,D.pool[k].cycle,'min="1"')}</td><td>${NI(`pool.${k}.yield`,D.pool[k].yield,'min="1" max="100"')}</td></tr>`).join('')}
  </tbody></table></div>
  <h2 style="margin-top:12px">Mesin tersedia per line</h2>
- <div class="tw"><table class="lt"><thead><tr><th>Line</th><th>Encrusting<br>Wheilong</th><th>Encrusting<br>Rheon</th><th>Oven</th><th>Wrapping</th><th>Packing</th><th>Kapasitas rak aging (pcs)</th></tr></thead><tbody>
- ${[0,1].map(l=>`<tr><td>Line ${l+1}</td>${['encW','encR','oven','wrap','pack','rack'].map(k=>`<td>${NI(`avail.${l}.${k}`,D.avail[l][k],'min="0"')}</td>`).join('')}</tr>`).join('')}
+ <div class="tw"><table class="lt"><thead><tr><th>Line</th><th>Encrusting<br>Wheilong</th><th>Encrusting<br>Rheon</th><th>Oven</th><th>Wrapping</th><th>Packing</th><th>Kapasitas rak aging<br>(trolley)</th></tr></thead><tbody>
+ ${[0,1].map(l=>`<tr><td>Line ${l+1}</td>${['encW','encR','oven','wrap','pack','rack'].map(k=>k==='rack'?`<td>${NI(`avail.${l}.rackT`,Math.round(D.avail[l].rack/TRL()*100)/100,'min="0" step="1"')}</td>`:`<td>${NI(`avail.${l}.${k}`,D.avail[l][k],'min="0"')}</td>`).join('')}</tr>`).join('')}
  </tbody></table></div>
  <h2 style="margin-top:12px">Kebutuhan orang (hasil time &amp; motion study)</h2>
  <div class="tw"><table class="lt"><thead><tr><th>Proses</th><th>Posisi hanya L<br>per mesin</th><th>Posisi L atau P<br>per mesin</th><th>Crew tetap hanya L<br>per line</th><th>Crew tetap L atau P<br>per line</th></tr></thead><tbody>
