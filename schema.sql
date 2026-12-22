@@ -6,6 +6,7 @@ create table public.profiles (
   email text,
   role text not null default 'leader' check (role in ('admin','leader')),
   approved boolean not null default false,
+  area text check (area in ('cooker','mixer','enc','oven','wrap','pack')),
   created_at timestamptz not null default now()
 );
 alter table public.profiles enable row level security;
@@ -45,27 +46,61 @@ create policy "baca profil sendiri atau admin" on public.profiles
 create policy "admin ubah profil" on public.profiles
   for update to authenticated using (private.is_admin()) with check (private.is_admin());
 
-create table public.history (
-  id uuid primary key default gen_random_uuid(),
+-- Area leader: hanya admin yang bisa mengubah profil, jadi leader tidak bisa mengganti area atau perannya sendiri.
+create function private.my_area() returns text
+language sql stable security definer set search_path = '' as $$
+  select area from public.profiles where id = (select auth.uid()) and approved
+$$;
+revoke execute on function private.my_area() from public, anon;
+grant execute on function private.my_area() to authenticated;
+
+-- Rencana harian, diisi admin: varian, target karton, jam kerja dan istirahat.
+create table public.day_plan (
+  work_date date not null,
+  line smallint not null check (line between 1 and 2),
+  sku text not null,
+  tgt_ctn numeric not null default 0,
+  jam_kerja numeric not null default 7 check (jam_kerja > 0 and jam_kerja <= 24),
+  jam_istirahat numeric not null default 1 check (jam_istirahat >= 0 and jam_istirahat <= 12),
+  updated_by uuid default auth.uid() references auth.users(id) on delete set null,
+  updated_at timestamptz not null default now(),
+  primary key (work_date, line)
+);
+alter table public.day_plan enable row level security;
+create policy "user disetujui baca rencana" on public.day_plan
+  for select to authenticated using (private.is_approved());
+create policy "admin tambah rencana" on public.day_plan
+  for insert to authenticated with check (private.is_admin());
+create policy "admin ubah rencana" on public.day_plan
+  for update to authenticated using (private.is_admin()) with check (private.is_admin());
+create policy "admin hapus rencana" on public.day_plan
+  for delete to authenticated using (private.is_admin());
+
+-- Isian per area per shift per line: absen, mesin jalan (awal shift) dan hasil produksi (akhir shift).
+-- Semua user disetujui boleh membaca, tetapi menulis hanya untuk areanya sendiri (admin semua area).
+create table public.shift_area (
   work_date date not null,
   shift smallint not null check (shift between 1 and 3),
   line smallint not null check (line between 1 and 2),
-  sku text not null,
-  st jsonb not null,
-  created_by uuid default auth.uid() references auth.users(id) on delete set null,
+  area text not null check (area in ('cooker','mixer','enc','oven','wrap','pack')),
+  hadir_l int not null default 0,
+  hadir_p int not null default 0,
+  mesin numeric not null default 0,
+  res jsonb,
+  updated_by uuid default auth.uid() references auth.users(id) on delete set null,
   updated_at timestamptz not null default now(),
-  unique (work_date, shift, line)
+  primary key (work_date, shift, line, area)
 );
-alter table public.history enable row level security;
-create index history_date_idx on public.history (work_date desc);
-
-create policy "user disetujui baca histori" on public.history
+alter table public.shift_area enable row level security;
+create index shift_area_date_idx on public.shift_area (work_date desc);
+create policy "user disetujui baca isian" on public.shift_area
   for select to authenticated using (private.is_approved());
-create policy "user disetujui tambah histori" on public.history
-  for insert to authenticated with check (private.is_approved());
-create policy "user disetujui ubah histori" on public.history
-  for update to authenticated using (private.is_approved()) with check (private.is_approved());
-create policy "admin hapus histori" on public.history
+create policy "isi area sendiri atau admin" on public.shift_area
+  for insert to authenticated with check (private.is_admin() or (private.is_approved() and area = private.my_area()));
+create policy "ubah area sendiri atau admin" on public.shift_area
+  for update to authenticated using (private.is_admin() or (private.is_approved() and area = private.my_area()))
+  with check (private.is_admin() or (private.is_approved() and area = private.my_area()));
+create policy "admin hapus isian" on public.shift_area
   for delete to authenticated using (private.is_admin());
 
 create table public.app_settings (

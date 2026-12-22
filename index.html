@@ -158,17 +158,67 @@ body.locked{min-height:100vh;background:radial-gradient(800px 520px at 18% 8%,rg
 @keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(214,52,42,.35)}50%{box-shadow:0 0 0 7px rgba(214,52,42,0)}}
 
 .qrow{display:flex;align-items:center;gap:6px;justify-content:flex-end}.qu{font-size:12px;color:var(--brand-2,#1d4ba0);font-weight:600}.qc{display:block;text-align:right;margin-top:2px}
+
+#tabs{overflow-x:auto}tr.mine td{background:rgba(232,163,23,.12)}
+
+/* ===== v6: tema burgundy dan emas, latar dari foto produk ===== */
+:root{--brand:#5a0f2e;--brand-2:#8a2150;--accent:#d6a84e;--gold:#f0d9a0;--gold-2:#b98a35;
+ --bg:#faf4ec;--card:#fffdf9;--tx:#2b1520;--mu:#7d6a70;--ln:#eadccb;--soft:#f6ece0;--ac:var(--brand-2);
+ --sh:0 1px 2px rgba(60,20,30,.06),0 8px 22px rgba(60,20,30,.08)}
+@media(prefers-color-scheme:dark){:root{--bg:#160810;--card:#21111a;--tx:#f4e8da;--mu:#b9a5a4;--ln:#3a2230;--soft:#2b1722;--ac:#e2bf72;--brand:#e2bf72;--brand-2:#c9993f;--sh:0 1px 2px rgba(0,0,0,.5)}}
+body{background:radial-gradient(1000px 520px at 92% -10%,rgba(138,33,80,.16),transparent 60%),radial-gradient(800px 420px at -8% 4%,rgba(214,168,78,.14),transparent 58%),var(--bg);background-attachment:fixed}
+.serif,.hero h1,.panel h2,#authBox h2{font-family:Georgia,"Times New Roman",serif}
+.hero{background:linear-gradient(115deg,rgba(38,5,20,.94) 0%,rgba(84,14,44,.84) 55%,rgba(110,24,60,.55) 100%),url(img/silk.jpg) center/cover;box-shadow:0 18px 40px -18px rgba(60,8,30,.8);border-bottom:2px solid var(--accent);min-height:132px}
+@media(prefers-color-scheme:dark){.hero{background:linear-gradient(115deg,rgba(24,3,13,.95),rgba(70,12,38,.85)),url(img/silk.jpg) center/cover}}
+.hero::before{background:radial-gradient(420px 220px at 96% 0%,rgba(240,217,160,.30),transparent 62%),radial-gradient(360px 190px at 0% 115%,rgba(214,168,78,.30),transparent 65%);z-index:0}
+.hero::after{display:none;background:url(img/glow.jpg) right top/auto 100% no-repeat;opacity:.30;mix-blend-mode:screen;-webkit-mask-image:linear-gradient(to left,#000,transparent 70%);mask-image:linear-gradient(to left,#000,transparent 70%)}
+.hero h1{font-weight:700;font-style:italic;font-size:30px;letter-spacing:0;background:linear-gradient(180deg,#fbeec6,#d9b062);-webkit-background-clip:text;background-clip:text;color:transparent}
+.hero p{color:#f1dfc6;opacity:.92}
+.hlogo{display:block;height:34px;width:auto;margin:0 0 8px;border-radius:6px;mix-blend-mode:screen}
+.hprod{display:none}
+@media(min-width:820px){.hprod{display:block;position:absolute;right:0;top:0;height:100%;width:auto;max-width:58%;object-fit:contain;object-position:right bottom;z-index:0;-webkit-mask-image:linear-gradient(to right,transparent,#000 34%),linear-gradient(to top,transparent,#000 14%);-webkit-mask-composite:source-in;mask-image:linear-gradient(to right,transparent,#000 34%),linear-gradient(to top,transparent,#000 14%);mask-composite:intersect;pointer-events:none}
+ .hero{min-height:200px;padding-bottom:26px}#userbar{z-index:3;text-shadow:0 1px 6px rgba(0,0,0,.7)}.hero .brandrow,.hero .hchips{position:relative;z-index:2}.hero h1{font-size:28px}}
+.mark,.amark{background:linear-gradient(135deg,#fbeec6,var(--accent));color:var(--brand);font-family:Georgia,serif;font-style:italic;border-radius:50%;box-shadow:0 8px 18px -6px rgba(214,168,78,.7)}
+.hc{background:rgba(240,217,160,.14);border-color:rgba(240,217,160,.4);color:#f6e8cf}
+.tabs button{background:var(--card)}
+.tabs button.on{background:linear-gradient(135deg,var(--accent),#f0d9a0);color:var(--brand);border-color:var(--accent);box-shadow:0 8px 18px -8px var(--gold-2)}
+@media(prefers-color-scheme:dark){.tabs button.on{color:#2b1520}}
+.btn.pri,#authBox button.pri,#saveEnd,#saveStart,#savePlan{background:linear-gradient(135deg,var(--brand),var(--brand-2));color:#fbeec6;border-color:var(--brand);box-shadow:0 8px 18px -8px var(--brand-2)}
+.btn.pri:hover,#authBox button.pri:hover{box-shadow:0 12px 22px -8px var(--brand-2)}
+@media(prefers-color-scheme:dark){.btn.pri,#authBox button.pri,#saveEnd,#saveStart,#savePlan{background:linear-gradient(135deg,#e2bf72,#b98a35);color:#2b1520;border-color:#e2bf72}}
+.panel{position:relative;border-color:var(--ln);background:linear-gradient(180deg,var(--card),var(--card))}
+.panel::before{content:"";position:absolute;left:18px;right:18px;top:0;height:2px;background:linear-gradient(90deg,transparent,var(--accent),transparent);border-radius:2px}
+.panel h2{font-weight:700;color:var(--brand)}
+@media(prefers-color-scheme:dark){.panel h2{color:var(--gold)}}
+.panel h2::before{background:linear-gradient(180deg,var(--accent),var(--gold-2))}
+.kpi{background:linear-gradient(180deg,var(--card),var(--soft))}
+.lbbar{background:rgba(120,30,50,.10)}
+input:focus,select:focus{outline:2px solid var(--accent)}
+tr.mine td{background:rgba(214,168,78,.16)}
+body.locked{background:linear-gradient(90deg,#2a0716 0%,rgba(42,7,22,.85) 30%,rgba(42,7,22,.15) 100%),url(img/banner.jpg) right bottom/cover no-repeat fixed,#2a0716}
+
+#authBox{position:relative;z-index:1;border:1px solid rgba(214,168,78,.55);background:var(--card);overflow:hidden}
+#authBox::before{content:"";display:block;height:128px;margin:-28px -28px 18px;background:linear-gradient(to top,var(--card) 2%,rgba(0,0,0,0) 62%),url(img/logo.jpg) center 55%/auto 54px no-repeat,linear-gradient(135deg,#3a0a1e,#6e183c)}
+#authBox h2{font-style:italic;color:var(--brand)}
+#authBox .amark{display:none}
+@media(prefers-color-scheme:dark){#authBox h2{color:var(--gold)}}
+.panel.deco{overflow:hidden}
+.panel.deco::after{content:"";position:absolute;right:-14px;bottom:-14px;width:170px;height:170px;background:url(img/honey.jpg) center/cover;border-radius:50%;opacity:.14;pointer-events:none}
+[hidden]{display:none!important}
+.foot{max-width:900px;margin:26px auto 28px;text-align:center;color:var(--mu);font-size:12px}
+.foot img{display:block;width:100%;max-width:640px;margin:0 auto 6px;border-radius:6px;opacity:.9}
 </style>
 </head>
 <body class="locked">
 <div id="authBox"></div>
 <div class="wrap">
-<div class="hero"><div class="brandrow"><div class="mark">P</div><div><h1>Perencana Produksi Pia</h1><p>Kapasitas, bottleneck, man power, dan loss capacity dalam satu tempat</p></div></div><div class="hchips"><span class="hc" id="hdate"></span><span class="hc">2 line produksi</span><span class="hc">Data bersama di database</span></div><div id="userbar"></div></div>
+<div class="hero"><div class="brandrow"><div><img class="hlogo" src="img/logo.jpg" alt="Kino Pia 100"><h1>Perencana Produksi Pia</h1><p>Kapasitas, bottleneck, man power, dan loss capacity dalam satu tempat</p></div></div><img class="hprod" src="img/produk.jpg" alt="" aria-hidden="true"><div class="hchips"><span class="hc" id="hdate"></span><span class="hc">2 line produksi</span><span class="hc">Data bersama di database</span></div><div id="userbar"></div></div>
 <nav class="tabs" id="tabs">
  <button type="button" data-t="ringkas" class="on"><svg class="ti" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h8v8H3zM13 3h8v5h-8zM13 10h8v11h-8zM3 13h8v8H3z"/></svg>Ringkasan</button>
  <button type="button" data-t="rencana"><svg class="ti" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>Rencana</button>
  <button type="button" data-t="detail"><svg class="ti" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg>Detail &amp; MP</button>
- <button type="button" data-t="aktual"><svg class="ti" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 013 3L7 19l-4 1 1-4z"/></svg>Aktual</button>
+ <button type="button" data-t="aktual"><svg class="ti" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 013 3L7 19l-4 1 1-4z"/></svg>Shift</button>
+ <button type="button" data-t="mp"><svg class="ti" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6M17 11a3 3 0 100-6M21 20c0-2.6-1.7-4.8-4-5.6"/></svg>Man Power</button>
  <button type="button" data-t="histori"><svg class="ti" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3v18h18M7 15l4-5 3 3 5-7"/></svg>Histori</button>
  <button type="button" data-t="atur"><svg class="ti" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg>Pengaturan</button>
 </nav>
@@ -201,22 +251,40 @@ body.locked{min-height:100vh;background:radial-gradient(800px 520px at 18% 8%,rg
 <section class="tab" data-t="detail" hidden><div id="res"></div></section>
 
 <section class="tab" data-t="aktual" hidden>
- <div class="panel"><h2>Hasil produksi aktual</h2>
-  <p class="mut" style="margin:0 0 10px">Isi per shift: pilih tanggal dan shift di bawah, lalu isi hasil tiap proses. Rekap harian (jumlah semua shift) ada di tab Histori. Aplikasi menghitung kecepatan aktual per mesin dan membandingkannya dengan kecepatan standar. Isi sesuai satuan proses. Mixer, encrusting, dan oven punya dua kolom (batch dan sisanya dalam paket atau trolley), misalnya 5 batch 3 paket. Konversi ke pcs tampil di bawah kolom.</p>
-  <div id="actIn"></div>
-  <div class="row" style="margin-top:10px">
-   <label class="f"><span>Tanggal</span><input type="date" data-p="actDate" id="actDate"></label>
+ <div class="panel"><h2>Shift</h2>
+  <div class="row"><label class="f"><span>Tanggal</span><input type="date" data-p="actDate" id="actDate"></label>
    <label class="f"><span>Shift</span><select data-p="actShift" data-n="1" id="actShift"><option value="1">1</option><option value="2">2</option><option value="3">3</option></select></label>
-   <button type="button" id="saveHist" class="btn pri">Simpan ke histori</button>
-   <span class="mut" id="histMsg"></span>
-  </div>
+   <label class="f" id="areaWrap"><span>Area yang diisi</span><select data-p="areaSel" id="areaSel"><option value="cooker">Cooker</option><option value="mixer">Mixer</option><option value="enc">Encrusting</option><option value="oven">Oven dan aging</option><option value="wrap">Wrapping</option><option value="pack">Packing</option></select></label>
+   <button type="button" id="reload" class="btn">Muat ulang</button></div>
+  <p class="mut" style="margin:8px 0 0" id="roleMsg"></p>
+ </div>
+ <div class="panel"><h2>1. Rencana hari ini <span class="mut" style="font-weight:400;font-size:13px">diisi admin</span></h2>
+  <div id="planIn"></div>
+  <div class="row" style="margin-top:10px"><button type="button" id="savePlan" class="btn pri">Simpan rencana</button><span class="mut" id="planMsg"></span></div>
+ </div>
+ <div class="panel"><h2>2. Awal shift: absensi dan mesin jalan</h2>
+  <p class="mut" style="margin:0 0 10px">Diisi leader area di awal shift: jumlah mesin yang jalan di tiap line dan man power yang hadir. Hasil bisa dilihat semua area di tab Man Power.</p>
+  <div id="startIn"></div>
+  <div class="row" style="margin-top:10px"><button type="button" id="saveStart" class="btn pri">Simpan awal shift</button><span class="mut" id="startMsg"></span></div>
+ </div>
+ <div class="panel"><h2>3. Akhir shift: hasil produksi</h2>
+  <p class="mut" style="margin:0 0 10px">Diisi leader area di akhir shift sesuai satuan proses. Mixer, encrusting, dan oven punya dua kolom (batch dan sisanya dalam paket atau trolley), misalnya 5 batch 3 paket. Konversi ke pcs tampil di bawah kolom.</p>
+  <div id="actIn"></div>
+  <div class="row" style="margin-top:10px"><button type="button" id="saveEnd" class="btn pri">Simpan akhir shift</button><span class="mut" id="histMsg"></span></div>
  </div>
  <div class="panel"><h2 id="actTitle">Hasil shift ini</h2>
   <div id="actOut"></div>
   <div class="row" style="margin-top:12px;border-top:1px solid var(--ln);padding-top:12px">
    <label class="f"><span>Pakai kecepatan aktual untuk perencanaan</span><input type="checkbox" data-p="useAct" id="useAct"></label>
-   <label class="f"><span>Sumber</span><select data-p="actSrc" id="actSrc"><option value="input">Input hari ini</option><option value="hist">Rata-rata histori</option></select></label>
+   <label class="f"><span>Sumber</span><select data-p="actSrc" id="actSrc"><option value="input">Input shift ini</option><option value="hist">Rata-rata histori</option></select></label>
   </div>
+ </div>
+</section>
+
+<section class="tab" data-t="mp" hidden>
+ <div class="panel"><h2>Man power semua area</h2>
+  <p class="mut" style="margin:0 0 10px">Absensi dan kebutuhan man power tiap area untuk tanggal dan shift yang dipilih di tab Shift. Semua leader bisa melihat, tiap area hanya diisi leader areanya.</p>
+  <div id="mpOut"></div>
  </div>
 </section>
 
@@ -242,6 +310,7 @@ body.locked{min-height:100vh;background:radial-gradient(800px 520px at 18% 8%,rg
   <div id="master" style="margin-top:12px"></div>
  </details>
 </section>
+<div class="foot"><img src="img/ornamen.jpg" alt=""><span>Kino Pia 100 · Perencana Produksi</span></div>
 </div>
 
 <script>
@@ -262,7 +331,7 @@ function defaults(){
   :{n:n+' 40g',g:40,pasta:24.5,pastry:17,oven:72,wrap:100,pack:1200,aging:1.5,est:true})));
  const hd={cooker:[26,0],mixer:[16,0],enc:[20,0],oven:[10,0],aging:[4,0],wrap:[20,25],pack:[15,0],bucket:[1,4],pouch:[1,4],pcsan:[1,4]};
  const hadir={};ST.forEach(s=>hadir[s]={L:hd[s][0],P:hd[s][1]});
- return {H:420,mode:'auto',pak:4,trolley:{n:2856},skus,hadir,
+ return {H:420,jk:7,ji:1,areaSel:'cooker',st0:[{},{}],mode:'auto',pak:4,trolley:{n:2856},skus,hadir,
   lines:[{on:true,sku:0,tgtCtn:0,target:0,co:0,sfKg:0,packOff:false,cfg:zeroC()},{on:true,sku:1,tgtCtn:0,target:0,co:0,sfKg:0,packOff:false,cfg:zeroC()}],
   manual:{bucket:{target:3000,prod:15},pouch:{target:4000,prod:20},pcsan:{target:2000,prod:30},stok:0},
   encSpd:{w:100,r:60},
@@ -286,9 +355,9 @@ function convTxt(l,k,ps){const s=SK(l);return k==='cooker'?`${fmt(ps*s.pasta/100
 function stdSpd(l,s){const A=D.avail[l],sk=SK(l);if(s==='cooker'||s==='mixer'){const P=D.pool[s];return P.batch*1000/Math.max(1,s==='cooker'?sk.pasta:sk.pastry)/Math.max(1,P.cycle)*P.yield/100}if(s==='enc'){const n=A.encW+A.encR;return n>0?(A.encW*D.encSpd.w+A.encR*D.encSpd.r)/n:0}return sk[s]}
 const AST=['cooker','mixer','enc','oven','wrap','pack'];
 const DUAL=s=>s==='mixer'||s==='enc'||s==='oven';
-function ACT(l,s){const x=D.act[l];return x[s]||(x[s]={q:0,qb:0,m:0,t:420})}
+function ACT(l,s){const x=D.act[l];return x[s]||(x[s]={q:0,qb:0,m:0,t:D.H||420})}
 function STK(l){const x=D.act[l];return x.stk||(x.stk={pa:0,pb:0,ga:0,gb:0})}
-function actPcs(l,s){const same=s==='wrap'&&D.act[l].wrapSame!==false,a=ACT(l,same?'pack':s);return (a.qb>0?a.qb:0)*batchPcs(SK(l))+(a.q>0?a.q:0)*unitPcs(l,s)}
+function actPcs(l,s){const a=ACT(l,s);return (a.qb>0?a.qb:0)*batchPcs(SK(l))+(a.q>0?a.q:0)*unitPcs(l,s)}
 function actSpd(l,s){const a=ACT(l,s),o=actPcs(l,s);if(!(o>0&&a.m>0&&a.t>0))return 0;return o/(a.m*a.t)}
 function actConv(l,s){const o=actPcs(l,s);if(!(o>0))return '-';const sk=SK(l);return `= ${fmt(o)} pcs`+(DUAL(s)?` · ${fmt(o/unitPcs(l,s),2)} ${UN[s]}`:'')+(s==='pack'||s==='wrap'?` · ${fmt(o/CTN)} karton`:s==='cooker'?` · ${fmt(o*sk.pasta/1000)} kg pasta`:s==='mixer'?` · ${fmt(o*sk.pastry/1000)} kg pastry`:'')}
 function ratio(l,s){if(!D.useAct)return 1;const st=stdSpd(l,s);if(!(st>0))return 1;if(D.actSrc==='hist'){const h=histAvg(SK(l).n,s);return h?h.act/st:1}const a=actSpd(l,s);return a>0?a/st:1}
@@ -424,7 +493,13 @@ function onEdit(e){
  if(t.dataset.n)v=Number(v);
  if(t.type==='number'&&t.min!==''&&v<+t.min)v=+t.min;
  setP(D,p,v);
- if(p==='actDate'||p==='actShift'){loadAct();buildAct()}else if(p.endsWith('.wrapSame'))buildAct();else if(p==='recapDate')renderRecap();
+ if(p==='actDate'||p==='actShift'){loadPlan();loadStart();loadAct();buildAll()}
+ else if(p==='areaSel'){buildStart();buildAct();applyRole()}
+ else if(p==='jk'||p==='ji'){if(p==='jk'){D.H=Math.round(D.jk*60);const h=$('[data-p=H]');if(h)h.value=D.H}planInfo()}
+ else if(p.startsWith('st0.')){needInfo();renderMP()}
+ else if(p.endsWith('.sku')&&p.startsWith('lines.')){fillSkuOptions();planInfo()}
+ else if(p.endsWith('.tgtCtn'))planInfo();
+ else if(p==='recapDate')renderRecap();
  if(p.startsWith('skus.')){const i=+p.split('.')[1];D.skus[i].est=false;if(p.endsWith('.n'))fillSkuOptions();updEst()}
  clearTimeout(timer);timer=setTimeout(recalc,e.type==='change'?0:250);
 }
@@ -472,30 +547,83 @@ function buildStatic(){
  </tbody></table></div>
  <p class="mut">Contoh: jika 1 mesin wrapping butuh 1,5 FTE yang boleh L atau P, isi 1,5 di kolom "L atau P per mesin". Angka pecahan dibulatkan ke atas per proses.</p>
  <p class="mut"><span class="est">estimasi</span> hilang dari baris varian setelah Anda mengubah salah satu angkanya.</p>`;
- fillSkuOptions();updEst();buildAct();
+ fillSkuOptions();updEst();buildAll();
+}
+const isAdmin=()=>!!(ME&&ME.role==='admin');
+const editArea=()=>isAdmin()?(D.areaSel||'cooker'):((ME&&ME.area)||'');
+const canEdit=()=>isAdmin()||!!(ME&&ME.area);
+function SV(l,s){const x=D.st0||(D.st0=[{},{}]),o=x[l]||(x[l]={});return o[s]||(o[s]={l:0,p:0,mesin:0})}
+function needOf(s,mesin){const m=D.mp[s]||{lo:0,la:0,fo:0,fa:0};let o=m.lo*mesin+m.fo,a=m.la*mesin+m.fa;if(s==='oven'&&D.mp.aging){const g=D.mp.aging;o+=g.lo*mesin+g.fo;a+=g.la*mesin+g.fa}return {o:Math.ceil(o-1e-9),a:Math.ceil(a-1e-9)}}
+function planInfo(){
+ const has=PLAN.some(x=>x.work_date===D.actDate),pm=$('#planMin');
+ if(pm)pm.textContent=`${fmt(D.H)} menit efektif per shift`+(has?'':' · belum ada rencana tersimpan untuk tanggal ini');
+ [0,1].forEach(l=>{const e=$('#planShift'+l);if(e)e.textContent=`≈ ${fmt((D.lines[l].tgtCtn||0)/3)} karton per shift`});
+}
+function buildPlan(){
+ const dis=isAdmin()?'':' disabled';
+ $('#planIn').innerHTML=`<div class="row"><label class="f"><span>Jam kerja</span>${NI('jk',D.jk,'min="1" max="24" step="0.5" style="width:76px"'+dis)}</label><label class="f"><span>Jam istirahat</span>${NI('ji',D.ji,'min="0" max="12" step="0.5" style="width:76px"'+dis)}</label><span class="mut" id="planMin"></span></div>`+[0,1].map(l=>`<div class="row" style="margin-top:8px"><b style="min-width:60px">Line ${l+1}</b><label class="f"><span>Varian dan gramasi</span><select class="skuSel" data-l="${l}" data-p="lines.${l}.sku" data-n="1"${dis}></select></label><label class="f"><span>Target hari (karton)</span>${NI(`lines.${l}.tgtCtn`,D.lines[l].tgtCtn||0,'min="0" step="100" style="width:96px"'+dis)}</label><span class="mut" id="planShift${l}"></span></div>`).join('');
+ fillSkuOptions();planInfo();
+}
+function needInfo(){const A=editArea();if(!A)return;document.querySelectorAll('[data-need]').forEach(e=>{const l=+e.dataset.need,v=SV(l,A),n=needOf(A,v.mesin||0);e.textContent=`Kebutuhan ${n.o} L + ${n.a} L atau P · hadir ${(v.l||0)+(v.p||0)}`})}
+function buildStart(){
+ const A=editArea(),el=$('#startIn');
+ if(!A){el.innerHTML='<p class="mut" style="margin:0">Area Anda belum ditentukan admin, jadi bagian ini belum bisa diisi.</p>';return}
+ const dis=canEdit()?'':' disabled';
+ el.innerHTML=`<p class="mut" style="margin:0 0 8px">Area: <b>${LB[A]}</b></p>`+[0,1].map(l=>{const v=SV(l,A);return `<div class="row" style="margin-bottom:6px"><b style="min-width:60px">Line ${l+1}</b><label class="f"><span>Mesin jalan</span>${NI(`st0.${l}.${A}.mesin`,v.mesin,'min="0" step="1" style="width:76px"'+dis)}</label><label class="f"><span>Hadir L</span>${NI(`st0.${l}.${A}.l`,v.l,'min="0" step="1" style="width:76px"'+dis)}</label><label class="f"><span>Hadir P</span>${NI(`st0.${l}.${A}.p`,v.p,'min="0" step="1" style="width:76px"'+dis)}</label><span class="mut" data-need="${l}"></span></div>`}).join('');
+ needInfo();
 }
 function buildAct(){
  $('#useAct').checked=!!D.useAct;$('#actSrc').value=D.actSrc;$('#actDate').value=D.actDate;$('#actShift').value=D.actShift;
- const cell=(l,s)=>{const a=ACT(l,s),same=s==='wrap'&&D.act[l].wrapSame!==false,cv=`<small class="mut qc" data-qc="${l}.${s}">${actConv(l,s)}</small>`;
-  if(same)return `<span class="mut">sama dengan packing</span>`+cv;
-  const q=`<div class="qrow">${NI(`act.${l}.${s}.q`,a.q||0,'min="0" step="0.1" style="width:76px"')}<b class="qu">${UN[s]}</b></div>`;
-  const qb=DUAL(s)?`<div class="qrow">${NI(`act.${l}.${s}.qb`,a.qb||0,'min="0" step="1" style="width:76px"')}<b class="qu">batch</b></div>`:'';
+ const A=editArea(),el=$('#actIn');
+ if(!A){el.innerHTML='<p class="mut" style="margin:0">Area Anda belum ditentukan admin, jadi bagian ini belum bisa diisi.</p>';return}
+ const dis=canEdit()?'':' disabled';
+ const cell=l=>{const a=ACT(l,A),cv=`<small class="mut qc" data-qc="${l}.${A}">${actConv(l,A)}</small>`;
+  const q=`<div class="qrow">${NI(`act.${l}.${A}.q`,a.q||0,'min="0" step="0.1" style="width:76px"'+dis)}<b class="qu">${UN[A]}</b></div>`;
+  const qb=DUAL(A)?`<div class="qrow">${NI(`act.${l}.${A}.qb`,a.qb||0,'min="0" step="1" style="width:76px"'+dis)}<b class="qu">batch</b></div>`:'';
   return qb+q+cv};
- $('#actIn').innerHTML=[0,1].map(l=>{const K=STK(l);return `<div class="box" style="margin-bottom:8px"><div class="row" style="justify-content:space-between"><b>Line ${l+1} · ${esc(SK(l).n)}</b><label class="f"><span>Target hari (karton)</span>${NI(`lines.${l}.tgtCtn`,D.lines[l].tgtCtn||0,'min="0" step="100" style="width:96px"')}</label></div><div class="tw"><table class="lt"><thead><tr><th>Proses</th><th>Output shift<br>(satuan proses)</th><th>Mesin jalan<br>(rata-rata)</th><th>Menit jalan</th></tr></thead><tbody>${AST.map(s=>`<tr><td>${LB[s]}</td><td>${cell(l,s)}</td><td>${NI(`act.${l}.${s}.m`,ACT(l,s).m,'min="0" step="0.5"')}</td><td>${NI(`act.${l}.${s}.t`,ACT(l,s).t,'min="0"')}</td></tr>`).join('')}</tbody></table></div>
- <div class="row" style="margin-top:8px"><label class="f"><span>Wrapping sama dengan packing</span><input type="checkbox" data-p="act.${l}.wrapSame" ${D.act[l].wrapSame!==false?'checked':''}></label>
- <label class="f"><span>Stok SF pasta awal (batch)</span>${NI(`act.${l}.stk.pa`,K.pa,'min="0" step="0.25" style="width:76px"')}</label><label class="f"><span>akhir</span>${NI(`act.${l}.stk.pb`,K.pb,'min="0" step="0.25" style="width:76px"')}</label>
- <label class="f"><span>Stok oven dan aging awal (trolley)</span>${NI(`act.${l}.stk.ga`,K.ga,'min="0" step="1" style="width:76px"')}</label><label class="f"><span>akhir</span>${NI(`act.${l}.stk.gb`,K.gb,'min="0" step="1" style="width:76px"')}</label></div></div>`}).join('');
+ el.innerHTML=`<p class="mut" style="margin:0 0 8px">Area: <b>${LB[A]}</b></p>`+[0,1].map(l=>{const K=STK(l),a=ACT(l,A);
+  const stock=A==='cooker'?`<label class="f"><span>Stok SF pasta awal (batch)</span>${NI(`act.${l}.stk.pa`,K.pa,'min="0" step="0.25" style="width:76px"'+dis)}</label><label class="f"><span>akhir</span>${NI(`act.${l}.stk.pb`,K.pb,'min="0" step="0.25" style="width:76px"'+dis)}</label>`:A==='oven'?`<label class="f"><span>Stok oven dan aging awal (trolley)</span>${NI(`act.${l}.stk.ga`,K.ga,'min="0" step="1" style="width:76px"'+dis)}</label><label class="f"><span>akhir</span>${NI(`act.${l}.stk.gb`,K.gb,'min="0" step="1" style="width:76px"'+dis)}</label>`:'';
+  return `<div class="box" style="margin-bottom:8px"><b>Line ${l+1} · ${esc(SK(l).n)}</b><div class="tw"><table class="lt"><thead><tr><th>Output shift<br>(satuan proses)</th><th>Mesin jalan<br>(rata-rata)</th><th>Menit jalan</th></tr></thead><tbody><tr><td>${cell(l)}</td><td>${NI(`act.${l}.${A}.m`,a.m,'min="0" step="0.5"'+dis)}</td><td>${NI(`act.${l}.${A}.t`,a.t,'min="0"'+dis)}</td></tr></tbody></table></div>${stock?`<div class="row" style="margin-top:8px">${stock}</div>`:''}</div>`}).join('');
 }
+function applyRole(){
+ const ad=isAdmin();
+ $('#areaWrap').hidden=!ad;$('#savePlan').hidden=!ad;
+ $('#roleMsg').textContent=ad?'Admin: bisa mengisi rencana dan semua area.':(ME&&ME.area?`Area Anda: ${LB[ME.area]}. Hanya area ini yang bisa Anda isi, area lain hanya bisa dilihat.`:'Area Anda belum ditentukan admin, jadi isian belum bisa diubah.');
+ $('#saveStart').disabled=$('#saveEnd').disabled=!canEdit();
+ $('#areaSel').value=D.areaSel||'cooker';
+}
+function buildAll(){buildPlan();buildStart();buildAct();applyRole();renderMP()}
+const saRow=(l,s)=>SA.find(e=>e.work_date===D.actDate&&+e.shift===+D.actShift&&+e.line===l+1&&e.area===s);
+function loadPlan(){
+ let any=false;
+ [1,2].forEach(l=>{const p=PLAN.find(x=>x.work_date===D.actDate&&+x.line===l),L=D.lines[l-1];
+  if(p){any=true;const i=D.skus.findIndex(s=>s.n===p.sku);if(i>=0)L.sku=i;L.tgtCtn=+p.tgt_ctn;D.jk=+p.jam_kerja;D.ji=+p.jam_istirahat}else L.tgtCtn=0});
+ if(!any){D.jk=7;D.ji=1}
+ D.H=Math.round(D.jk*60);const h=$('[data-p=H]');if(h)h.value=D.H;
+}
+function loadStart(){[0,1].forEach(l=>AST.forEach(s=>{const r=saRow(l,s),v=SV(l,s);v.l=r?+r.hadir_l||0:0;v.p=r?+r.hadir_p||0:0;v.mesin=r?+r.mesin||0:0}))}
 function loadAct(){
  [0,1].forEach(l=>{
-  const r=HIST.find(e=>e.date===D.actDate&&+e.shift===+D.actShift&&+e.line===l+1),mt=(r&&r.st&&r.st.meta)||{};
-  AST.forEach(s=>{const x=r&&r.st&&r.st[s];
-   if(!x){D.act[l][s]={q:0,qb:0,m:0,t:420};return}
+  const K=STK(l);K.pa=K.pb=K.ga=K.gb=0;
+  AST.forEach(s=>{const r=saRow(l,s),x=r&&r.res;
+   if(!(x&&x.out>0)){D.act[l][s]={q:0,qb:0,m:SV(l,s).mesin||0,t:D.H||420};return}
    const b=batchPcs(SK(l)),u=unitPcs(l,s);let qb=0,q=x.out/u;
    if(DUAL(s)){qb=Math.floor(x.out/b+1e-6);q=Math.round((x.out-qb*b)/u*100)/100}else q=Math.round(q*100)/100;
-   D.act[l][s]={q,qb,m:x.m,t:x.t}});
-  D.act[l].wrapSame=mt.wrapSame!==false;D.act[l].stk=Object.assign({pa:0,pb:0,ga:0,gb:0},mt.stk||{});
-  if(mt.tgt>0)D.lines[l].tgtCtn=mt.tgt});
+   D.act[l][s]={q,qb,m:x.m,t:x.t};if(x.stk)Object.assign(K,x.stk)});
+ });
+}
+function renderMP(){
+ const el=$('#mpOut');if(!el)return;
+ let tn=0,th=0;
+ const rows=AST.map(s=>{
+  const per=[0,1].map(l=>saRow(l,s));
+  const filled=per.some(r=>r&&(r.hadir_l!=null||r.mesin!=null));
+  let no=0,na=0,hl=0,hp=0;const ms=[];
+  per.forEach(r=>{const m=r?+r.mesin||0:0;ms.push(m);const n=needOf(s,m);no+=n.o;na+=n.a;hl+=r?+r.hadir_l||0:0;hp+=r?+r.hadir_p||0:0});
+  const need=no+na,have=hl+hp,d=have-need;tn+=need;th+=have;
+  const mine=!isAdmin()&&ME&&ME.area===s;
+  return `<tr${mine?' class="mine"':''}><td>${LB[s]}${mine?' <small class="mut">(area Anda)</small>':''}</td><td>${ms.map(x=>fmt(x)).join(' / ')}</td><td>${no} L + ${na} L/P = <b>${need}</b></td><td>${hl} L + ${hp} P = <b>${have}</b></td><td>${filled?`<span class="lbv ${d<0?'hi':'lo'}">${d>0?'+':''}${d}</span>`:'-'}</td><td>${filled?(d<0?'Kurang orang':hl<no?'Kurang L':'Cukup'):'Belum diisi'}</td></tr>`}).join('');
+ el.innerHTML=`<div class="tw"><table class="lt"><thead><tr><th>Area</th><th>Mesin jalan<br>Line 1 / Line 2</th><th>Kebutuhan MP</th><th>Hadir</th><th>Selisih</th><th>Status</th></tr></thead><tbody>${rows}<tr><td><b>Total</b></td><td></td><td><b>${tn}</b></td><td><b>${th}</b></td><td><span class="lbv ${th-tn<0?'hi':'lo'}">${th-tn>0?'+':''}${th-tn}</span></td><td></td></tr></tbody></table></div>`;
 }
 let HIST=[],DB=null,histState='Memuat histori…';
 function histAvg(sku,s){let o=0,mt=0,sd=0,n=0,mn=1e9,mx=0;
@@ -504,29 +632,60 @@ function histAvg(sku,s){let o=0,mt=0,sd=0,n=0,mn=1e9,mx=0;
  return n?{n,act:o/mt,std:sd/mt,pct:sd>0?(o/mt)/(sd/mt)*100:0,mn,mx}:null}
 let SB=null,ME=null,MASTER=null;
 const CFG={url:'https://toqhovnkicfcofqlcqye.supabase.co',key:'sb_publishable_epnfVJ4djIzfWakLbu5pjg_J_W-GK5D'};
-async function saveHist(){
- const msg=$('#histMsg');
- if(!SB||!ME||!ME.approved){msg.textContent='Anda belum masuk atau belum disetujui.';return}
- const date=D.actDate;if(!date){msg.textContent='Isi tanggal dulu.';return}
- const rows=[];
- for(let l=0;l<2;l++){
-  const st={};let any=false;
-  AST.forEach(s=>{const a=ACT(l,s);if(actSpd(l,s)>0){any=true;st[s]={out:actPcs(l,s),m:a.m,t:a.t,std:stdSpd(l,s)}}});
-  if(any)st.meta={tgt:D.lines[l].tgtCtn||0,stk:{...STK(l)},wrapSame:D.act[l].wrapSame!==false};
-  if(any)rows.push({work_date:date,shift:D.actShift,line:l+1,sku:SK(l).n,st,updated_at:new Date().toISOString()});
- }
- if(!rows.length){msg.textContent='Belum ada data aktual yang diisi.';return}
- const {error}=await SB.from('history').upsert(rows,{onConflict:'work_date,shift,line'});
+let SA=[],PLAN=[];
+function buildHist(){
+ const m={};
+ SA.forEach(r=>{const k=`${r.work_date}|${r.shift}|${r.line}`,e=m[k]||(m[k]={id:k,date:r.work_date,shift:r.shift,line:r.line,st:{},_a:{}});
+  e._a[r.area]=r;if(r.res&&r.res.out>0)e.st[r.area]={out:r.res.out,m:r.res.m,t:r.res.t,std:r.res.std}});
+ HIST=Object.values(m).map(e=>{
+  const p=PLAN.find(x=>x.work_date===e.date&&+x.line===+e.line),g=a=>(e._a[a]&&e._a[a].res&&e._a[a].res.stk)||{},c=g('cooker'),o=g('oven');
+  const any=Object.values(e._a).find(r=>r.res&&r.res.sku);
+  e.sku=p?p.sku:(any?any.res.sku:'');
+  e.st.meta={tgt:p?+p.tgt_ctn:0,stk:{pa:c.pa||0,pb:c.pb||0,ga:o.ga||0,gb:o.gb||0}};
+  delete e._a;return e}).filter(e=>e.sku&&Object.keys(e.st).length>1);
+}
+function guard(msg){
+ if(!SB||!ME||!ME.approved){msg.textContent='Anda belum masuk atau belum disetujui.';return false}
+ if(!D.actDate){msg.textContent='Isi tanggal dulu.';return false}
+ return true;
+}
+async function savePlan(){
+ const msg=$('#planMsg');if(!guard(msg))return;
+ if(!isAdmin()){msg.textContent='Hanya admin yang bisa mengisi rencana.';return}
+ const rows=[0,1].map(l=>({work_date:D.actDate,line:l+1,sku:SK(l).n,tgt_ctn:D.lines[l].tgtCtn||0,jam_kerja:D.jk,jam_istirahat:D.ji,updated_at:new Date().toISOString()}));
+ const {error}=await SB.from('day_plan').upsert(rows,{onConflict:'work_date,line'});
  if(error){msg.textContent='Gagal menyimpan: '+error.message;return}
- msg.textContent=`Tersimpan ${rows.length} data (${date}, shift ${D.actShift}). Data tanggal dan shift yang sama akan ditimpa.`;
- await loadHist();
+ await loadHist();$('#planMsg').textContent=`Rencana ${D.actDate} tersimpan.`;
+}
+async function saveStart(){
+ const msg=$('#startMsg'),A=editArea();if(!guard(msg))return;
+ if(!A||!canEdit()){msg.textContent='Area Anda belum ditentukan admin.';return}
+ const rows=[0,1].map(l=>{const v=SV(l,A);return {work_date:D.actDate,shift:+D.actShift,line:l+1,area:A,hadir_l:v.l||0,hadir_p:v.p||0,mesin:v.mesin||0,updated_at:new Date().toISOString()}});
+ const {error}=await SB.from('shift_area').upsert(rows,{onConflict:'work_date,shift,line,area'});
+ if(error){msg.textContent='Gagal menyimpan: '+error.message;return}
+ await loadHist();$('#startMsg').textContent=`Awal shift ${LB[A]} tersimpan (${D.actDate}, shift ${D.actShift}).`;
+}
+async function saveEnd(){
+ const msg=$('#histMsg'),A=editArea();if(!guard(msg))return;
+ if(!A||!canEdit()){msg.textContent='Area Anda belum ditentukan admin.';return}
+ const rows=[];
+ [0,1].forEach(l=>{
+  if(!(actSpd(l,A)>0))return;const a=ACT(l,A),K=STK(l);
+  const res={sku:SK(l).n,out:actPcs(l,A),m:a.m,t:a.t,std:stdSpd(l,A)};
+  if(A==='cooker')res.stk={pa:K.pa||0,pb:K.pb||0};if(A==='oven')res.stk={ga:K.ga||0,gb:K.gb||0};
+  rows.push({work_date:D.actDate,shift:+D.actShift,line:l+1,area:A,res,updated_at:new Date().toISOString()});
+ });
+ if(!rows.length){msg.textContent='Isi output, mesin jalan, dan menit jalan dulu.';return}
+ const {error}=await SB.from('shift_area').upsert(rows,{onConflict:'work_date,shift,line,area'});
+ if(error){msg.textContent='Gagal menyimpan: '+error.message;return}
+ await loadHist();$('#histMsg').textContent=`Hasil ${LB[A]} tersimpan (${D.actDate}, shift ${D.actShift}).`;
 }
 async function loadHist(){
- const {data,error}=await SB.from('history').select('id,work_date,shift,line,sku,st').order('work_date',{ascending:false}).limit(2000);
- if(error){histState='Gagal memuat histori: '+error.message;HIST=[];renderHist();return}
- HIST=data.map(x=>({id:x.id,date:x.work_date,shift:x.shift,line:x.line,sku:x.sku,st:x.st}));
- histState='Belum ada data histori. Isi hasil produksi di bagian 3 lalu tekan "Simpan ke histori".';
- renderHist();renderAct();recalc();
+ const [a,b]=await Promise.all([SB.from('shift_area').select('work_date,shift,line,area,hadir_l,hadir_p,mesin,res').order('work_date',{ascending:false}).limit(4000),SB.from('day_plan').select('work_date,line,sku,tgt_ctn,jam_kerja,jam_istirahat').order('work_date',{ascending:false}).limit(500)]);
+ if(a.error||b.error){histState='Gagal memuat data: '+(a.error||b.error).message;SA=[];PLAN=[];HIST=[];renderHist();return}
+ SA=a.data;PLAN=b.data;buildHist();loadPlan();loadStart();loadAct();
+ histState='Belum ada data histori. Isi hasil di akhir shift lalu simpan.';
+ buildAll();renderHist();recalc();
 }
 function renderHist(){
  renderRecap();
@@ -544,9 +703,12 @@ function renderHist(){
 }
 document.addEventListener('click',async e=>{
  const q=s=>e.target.closest&&e.target.closest(s);
- if(q('#saveHist')){saveHist();return}
+ if(q('#saveEnd')){saveEnd();return}
+ if(q('#saveStart')){saveStart();return}
+ if(q('#savePlan')){savePlan();return}
+ if(q('#reload')){loadHist();return}
  const d=q('[data-del]');
- if(d&&SB&&confirm('Hapus data histori ini?')){const {error}=await SB.from('history').delete().eq('id',d.dataset.del);if(error)$('#histMsg').textContent='Gagal menghapus: '+error.message;else loadHist();return}
+ if(d&&SB&&confirm('Hapus data histori ini?')){const [dt,sh,ln]=d.dataset.del.split('|');const {error}=await SB.from('shift_area').delete().eq('work_date',dt).eq('shift',sh).eq('line',ln);if(error)$('#histMsg').textContent='Gagal menghapus: '+error.message;else loadHist();return}
  if(q('#saveMaster')){saveMaster();return}
  const ap=q('[data-ap]');if(ap){setUser(ap.dataset.ap,{approved:ap.dataset.v==='1'});return}
  const tb=q('#tabs button');if(tb){showTab(tb.dataset.t);return}
@@ -560,10 +722,11 @@ async function saveMaster(){
 }
 function applyMaster(m){if(!m)return;['skus','pool','avail','encSpd','mp','pak','trolley'].forEach(k=>{if(m[k]!==undefined)D[k]=m[k]})}
 async function loadUsers(){
- const {data,error}=await SB.from('profiles').select('id,email,role,approved,created_at').order('created_at');
+ const {data,error}=await SB.from('profiles').select('id,email,role,approved,area,created_at').order('created_at');
  const el=$('#userList');if(error){el.textContent='Gagal memuat pengguna: '+error.message;return}
- el.innerHTML='<table class="lt"><thead><tr><th>Email</th><th>Peran</th><th>Status</th><th></th></tr></thead><tbody>'+data.map(u=>`<tr><td class="l">${esc(u.email||'')}</td><td>${esc(u.role)}</td><td>${u.approved?'disetujui':'menunggu'}</td><td>${u.id===ME.id?'':`<button type="button" class="btn" data-ap="${esc(u.id)}" data-v="${u.approved?0:1}">${u.approved?'Cabut akses':'Setujui'}</button>`}</td></tr>`).join('')+'</tbody></table>';
+ el.innerHTML='<table class="lt"><thead><tr><th>Email</th><th>Peran</th><th>Area</th><th>Status</th><th></th></tr></thead><tbody>'+data.map(u=>`<tr><td class="l">${esc(u.email||'')}</td><td>${esc(u.role)}</td><td>${u.role==='admin'?'semua':`<select data-uarea="${esc(u.id)}"><option value="">belum ada</option>${AST.map(s=>`<option value="${s}"${u.area===s?' selected':''}>${LB[s]}</option>`).join('')}</select>`}</td><td>${u.approved?'disetujui':'menunggu'}</td><td>${u.id===ME.id?'':`<button type="button" class="btn" data-ap="${esc(u.id)}" data-v="${u.approved?0:1}">${u.approved?'Cabut akses':'Setujui'}</button>`}</td></tr>`).join('')+'</tbody></table>';
 }
+document.addEventListener('change',e=>{const s=e.target.closest&&e.target.closest('[data-uarea]');if(s)setUser(s.dataset.uarea,{area:s.value||null})});
 async function setUser(id,patch){const {error}=await SB.from('profiles').update(patch).eq('id',id);if(error)alert('Gagal: '+error.message);loadUsers()}
 
 /* ---------- login ---------- */
@@ -582,14 +745,14 @@ function loginForm(msg){
   if(data.session)afterLogin(data.session);else am.textContent='Pendaftaran diterima. Cek email untuk konfirmasi bila diminta, lalu tunggu persetujuan admin sebelum masuk.'});
 }
 async function afterLogin(session){
- const {data:p,error}=await SB.from('profiles').select('id,email,role,approved').eq('id',session.user.id).maybeSingle();
+ const {data:p,error}=await SB.from('profiles').select('id,email,role,approved,area').eq('id',session.user.id).maybeSingle();
  if(error||!p){showAuth(`<h2 style="margin-top:0">Gagal memuat akun</h2><p class="mut">${esc(error?error.message:'Profil tidak ditemukan.')}</p><button type="button" class="btn" id="logout">Keluar</button>`);return}
  ME=p;
  if(!p.approved){showAuth(`<h2 style="margin-top:0">Menunggu persetujuan</h2><p class="mut">Akun ${esc(p.email||'')} sudah terdaftar. Admin perlu menyetujui sebelum Anda bisa memakai aplikasi.</p><button type="button" class="btn" id="logout">Keluar</button>`);return}
  const {data:s}=await SB.from('app_settings').select('data').eq('id',1).maybeSingle();
  MASTER=s?s.data:null;
  document.body.classList.remove('locked');$('#authBox').innerHTML='';
- $('#userbar').innerHTML=`${esc(p.email||'')} (${esc(p.role)}) · <a href="#" id="logout">Keluar</a>`;
+ $('#userbar').innerHTML=`${esc(p.email||'')} (${p.role==='admin'?'admin':'leader '+(p.area?LB[p.area]:'tanpa area')}) · <a href="#" id="logout">Keluar</a>`;
  boot();
  await loadHist();
  if(p.role==='admin'){$('#adminPanel').hidden=false;loadUsers()}
@@ -655,7 +818,7 @@ function renderAct(){
 
 /* ---------- compute & render ---------- */
 function fillSkuOptions(){
- document.querySelectorAll('.skuSel').forEach((sel,l)=>{sel.innerHTML=D.skus.map((s,i)=>`<option value="${i}">${esc(s.n)}</option>`).join('');sel.value=D.lines[l].sku});
+ document.querySelectorAll('.skuSel').forEach((sel,l)=>{sel.innerHTML=D.skus.map((s,i)=>`<option value="${i}">${esc(s.n)}</option>`).join('');sel.value=D.lines[sel.dataset.l!==undefined?+sel.dataset.l:l].sku});
 }
 function updEst(){document.querySelectorAll('.estc').forEach(td=>{td.innerHTML=D.skus[+td.dataset.i].est?'<span class="est">estimasi</span>':''})}
 
