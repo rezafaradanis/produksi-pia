@@ -207,6 +207,48 @@ body.locked{background:linear-gradient(90deg,#2a0716 0%,rgba(42,7,22,.85) 30%,rg
 [hidden]{display:none!important}
 .foot{max-width:900px;margin:26px auto 28px;text-align:center;color:var(--mu);font-size:12px}
 .foot img{display:block;width:100%;max-width:640px;margin:0 auto 6px;border-radius:6px;opacity:.9}
+
+/* ===== v7: tampilan HP ===== */
+input,select,button{font-size:16px}
+#tabs{position:sticky;top:0;z-index:30;scrollbar-width:none;-webkit-overflow-scrolling:touch;background:var(--bg);padding:8px 2px;margin-bottom:6px}
+#tabs::-webkit-scrollbar{display:none}
+@media(max-width:640px){
+ html,body{overflow-x:hidden}
+ body{font-size:15px}
+ .row>b{flex:1 0 100%;margin-top:4px}
+ .hero{padding:14px 16px 14px;min-height:0;border-radius:0 0 18px 18px}
+ .hero h1{font-size:23px}.hero p{display:none}
+ .hlogo{height:28px;margin-bottom:4px}
+ .hchips{margin-top:8px}.hchips .hc:nth-child(n+2){display:none}
+ #userbar{margin-top:8px;font-size:12px}
+ .wrap{padding-left:10px;padding-right:10px}
+ .panel{padding:14px 14px;border-radius:16px}
+ input:not([type=checkbox]):not([type=radio]),select{min-height:44px}
+ .row{gap:10px}
+ .row .f{flex:1 1 140px;display:flex;flex-direction:column;align-items:stretch;gap:4px;margin:0}
+ .row .f input,.row .f select{width:100%!important}
+ .btn,#authBox button,button.pri{min-height:46px}
+ #saveStart,#saveEnd,#savePlan,#reload{width:100%}
+ body.isleader #planPanel{display:none}
+ .planSum{margin-top:10px;padding:10px 12px;border-radius:12px;background:var(--soft);font-size:14px}
+ /* tabel menjadi kartu */
+ table.mpt,table.actt{display:block}
+ table.mpt thead,table.actt thead{display:none}
+ table.mpt tbody,table.actt tbody{display:block}
+ table.mpt tr,table.actt tr{display:block;border:1px solid var(--ln);border-radius:12px;padding:10px 12px;margin-bottom:10px;background:var(--card)}
+ table.mpt td,table.actt td{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:6px 0!important;border:0!important;text-align:right!important;white-space:normal}
+ table.mpt td[data-l]::before,table.actt td[data-l]::before{content:attr(data-l);color:var(--mu);font-size:12.5px;text-align:left;flex:none}
+ table.mpt td.ttl{font-weight:700;color:var(--brand);font-size:16px;text-align:left!important;justify-content:flex-start}
+ table.mpt tr.tot{background:var(--soft)}
+ table.mpt td:empty{display:none}
+ table.actt td{flex-wrap:wrap}
+ table.actt td .qrow{justify-content:flex-end}
+ .kpis,.kgrid{grid-template-columns:1fr}
+ #authBox{margin:6vh 12px;max-width:none}
+ .foot img{max-width:100%}
+}
+@media(max-width:640px){.tw{-webkit-overflow-scrolling:touch}}
+.planSum:empty{display:none}
 </style>
 </head>
 <body class="locked">
@@ -256,9 +298,9 @@ body.locked{background:linear-gradient(90deg,#2a0716 0%,rgba(42,7,22,.85) 30%,rg
    <label class="f"><span>Shift</span><select data-p="actShift" data-n="1" id="actShift"><option value="1">1</option><option value="2">2</option><option value="3">3</option></select></label>
    <label class="f" id="areaWrap"><span>Area yang diisi</span><select data-p="areaSel" id="areaSel"><option value="cooker">Cooker</option><option value="mixer">Mixer</option><option value="enc">Encrusting</option><option value="oven">Oven dan aging</option><option value="wrap">Wrapping</option><option value="pack">Packing</option></select></label>
    <button type="button" id="reload" class="btn">Muat ulang</button></div>
-  <p class="mut" style="margin:8px 0 0" id="roleMsg"></p>
+  <p class="mut" style="margin:8px 0 0" id="roleMsg"></p><div id="planSum" class="planSum"></div>
  </div>
- <div class="panel"><h2>1. Rencana hari ini <span class="mut" style="font-weight:400;font-size:13px">diisi admin</span></h2>
+ <div class="panel" id="planPanel"><h2>1. Rencana hari ini <span class="mut" style="font-weight:400;font-size:13px">diisi admin</span></h2>
   <div id="planIn"></div>
   <div class="row" style="margin-top:10px"><button type="button" id="savePlan" class="btn pri">Simpan rencana</button><span class="mut" id="planMsg"></span></div>
  </div>
@@ -563,6 +605,8 @@ function planInfo(){
 }
 function buildPlan(){
  const dis=isAdmin()?'':' disabled';
+ document.body.classList.toggle('isleader',!isAdmin());
+ $('#planSum').innerHTML=isAdmin()?'':'<b>Rencana hari ini</b> · '+D.jk+' jam kerja'+[0,1].map(l=>`<div>Line ${l+1}: ${esc(SK(l).n)}, target ${fmt(D.lines[l].tgtCtn||0)} karton</div>`).join('');
  $('#planIn').innerHTML=`<div class="row"><label class="f"><span>Jam kerja</span>${NI('jk',D.jk,'min="1" max="24" step="0.5" style="width:76px"'+dis)}</label><label class="f"><span>Jam istirahat</span>${NI('ji',D.ji,'min="0" max="12" step="0.5" style="width:76px"'+dis)}</label><span class="mut" id="planMin"></span></div>`+[0,1].map(l=>`<div class="row" style="margin-top:8px"><b style="min-width:60px">Line ${l+1}</b><label class="f"><span>Varian dan gramasi</span><select class="skuSel" data-l="${l}" data-p="lines.${l}.sku" data-n="1"${dis}></select></label><label class="f"><span>Target hari (karton)</span>${NI(`lines.${l}.tgtCtn`,D.lines[l].tgtCtn||0,'min="0" step="100" style="width:96px"'+dis)}</label><span class="mut" id="planShift${l}"></span></div>`).join('');
  fillSkuOptions();planInfo();
 }
@@ -585,7 +629,7 @@ function buildAct(){
   return qb+q+cv};
  el.innerHTML=`<p class="mut" style="margin:0 0 8px">Area: <b>${LB[A]}</b></p>`+[0,1].map(l=>{const K=STK(l),a=ACT(l,A);
   const stock=A==='cooker'?`<label class="f"><span>Stok SF pasta awal (batch)</span>${NI(`act.${l}.stk.pa`,K.pa,'min="0" step="0.25" style="width:76px"'+dis)}</label><label class="f"><span>akhir</span>${NI(`act.${l}.stk.pb`,K.pb,'min="0" step="0.25" style="width:76px"'+dis)}</label>`:A==='oven'?`<label class="f"><span>Stok oven dan aging awal (trolley)</span>${NI(`act.${l}.stk.ga`,K.ga,'min="0" step="1" style="width:76px"'+dis)}</label><label class="f"><span>akhir</span>${NI(`act.${l}.stk.gb`,K.gb,'min="0" step="1" style="width:76px"'+dis)}</label>`:'';
-  return `<div class="box" style="margin-bottom:8px"><b>Line ${l+1} · ${esc(SK(l).n)}</b><div class="tw"><table class="lt"><thead><tr><th>Output shift<br>(satuan proses)</th><th>Mesin jalan<br>(rata-rata)</th><th>Menit jalan</th></tr></thead><tbody><tr><td>${cell(l)}</td><td>${NI(`act.${l}.${A}.m`,a.m,'min="0" step="0.5"'+dis)}</td><td>${NI(`act.${l}.${A}.t`,a.t,'min="0"'+dis)}</td></tr></tbody></table></div>${stock?`<div class="row" style="margin-top:8px">${stock}</div>`:''}</div>`}).join('');
+  return `<div class="box" style="margin-bottom:8px"><b>Line ${l+1} · ${esc(SK(l).n)}</b><div class="tw"><table class="lt actt"><thead><tr><th>Output shift<br>(satuan proses)</th><th>Mesin jalan<br>(rata-rata)</th><th>Menit jalan</th></tr></thead><tbody><tr><td data-l="Output shift (${UN[A]})">${cell(l)}</td><td data-l="Mesin jalan (rata-rata)">${NI(`act.${l}.${A}.m`,a.m,'min="0" step="0.5"'+dis)}</td><td data-l="Menit jalan">${NI(`act.${l}.${A}.t`,a.t,'min="0"'+dis)}</td></tr></tbody></table></div>${stock?`<div class="row" style="margin-top:8px">${stock}</div>`:''}</div>`}).join('');
 }
 function applyRole(){
  const ad=isAdmin();
@@ -624,8 +668,8 @@ function renderMP(){
   per.forEach(r=>{const m=r?+r.mesin||0:0;ms.push(m);const n=needOf(s,m);no+=n.o;na+=n.a;hl+=r?+r.hadir_l||0:0;hp+=r?+r.hadir_p||0:0});
   const need=no+na,have=hl+hp,d=have-need;tn+=need;th+=have;
   const mine=!isAdmin()&&ME&&ME.area===s;
-  return `<tr${mine?' class="mine"':''}><td>${LB[s]}${mine?' <small class="mut">(area Anda)</small>':''}</td><td>${ms.map(x=>fmt(x)).join(' / ')}</td><td>${no} L + ${na} L/P = <b>${need}</b></td><td>${hl} L + ${hp} P = <b>${have}</b></td><td>${filled?`<span class="lbv ${d<0?'hi':'lo'}">${d>0?'+':''}${d}</span>`:'-'}</td><td>${filled?(d<0?'Kurang orang':hl<no?'Kurang L':'Cukup'):'Belum diisi'}</td></tr>`}).join('');
- el.innerHTML=`<div class="tw"><table class="lt"><thead><tr><th>Area</th><th>Mesin jalan<br>Line 1 / Line 2</th><th>Kebutuhan MP</th><th>Hadir</th><th>Selisih</th><th>Status</th></tr></thead><tbody>${rows}<tr><td><b>Total</b></td><td></td><td><b>${tn}</b></td><td><b>${th}</b></td><td><span class="lbv ${th-tn<0?'hi':'lo'}">${th-tn>0?'+':''}${th-tn}</span></td><td></td></tr></tbody></table></div>`;
+  return `<tr${mine?' class="mine"':''}><td class="ttl">${LB[s]}${mine?' <small class="mut">(area Anda)</small>':''}</td><td data-l="Mesin jalan L1 / L2">${ms.map(x=>fmt(x)).join(' / ')}</td><td data-l="Kebutuhan">${no} L + ${na} L/P = <b>${need}</b></td><td data-l="Hadir">${hl} L + ${hp} P = <b>${have}</b></td><td data-l="Selisih">${filled?`<span class="lbv ${d<0?'hi':'lo'}">${d>0?'+':''}${d}</span>`:'-'}</td><td data-l="Status">${filled?(d<0?'Kurang orang':hl<no?'Kurang L':'Cukup'):'Belum diisi'}</td></tr>`}).join('');
+ el.innerHTML=`<div class="tw"><table class="lt mpt"><thead><tr><th>Area</th><th>Mesin jalan<br>Line 1 / Line 2</th><th>Kebutuhan MP</th><th>Hadir</th><th>Selisih</th><th>Status</th></tr></thead><tbody>${rows}<tr class="tot"><td class="ttl"><b>Total</b></td><td></td><td data-l="Kebutuhan"><b>${tn}</b></td><td data-l="Hadir"><b>${th}</b></td><td data-l="Selisih"><span class="lbv ${th-tn<0?'hi':'lo'}">${th-tn>0?'+':''}${th-tn}</span></td><td></td></tr></tbody></table></div>`;
 }
 let HIST=[],DB=null,histState='Memuat histori…';
 function histAvg(sku,s){let o=0,mt=0,sd=0,n=0,mn=1e9,mx=0;
@@ -733,7 +777,7 @@ document.addEventListener('change',e=>{const r=e.target.closest&&e.target.closes
 async function setUser(id,patch){const {error}=await SB.from('profiles').update(patch).eq('id',id);if(error)alert('Gagal: '+error.message);loadUsers()}
 
 /* ---------- login ---------- */
-function showTab(n){document.querySelectorAll('.tab').forEach(s=>s.hidden=s.dataset.t!==n);document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===n));try{sessionStorage.setItem('tab',n)}catch(e){}}
+function showTab(n){setTimeout(()=>{const b=document.querySelector('#tabs button.on');if(b&&b.scrollIntoView)b.scrollIntoView({inline:'center',block:'nearest'})},0);document.querySelectorAll('.tab').forEach(s=>s.hidden=s.dataset.t!==n);document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===n));try{sessionStorage.setItem('tab',n)}catch(e){}}
 function showAuth(h){$('#authBox').innerHTML=h;document.body.classList.add('locked')}
 const NIKRE=/^[A-Za-z0-9._-]{3,32}$/;
 const nikEmail=n=>n.includes('@')?n.trim():n.trim().toLowerCase()+'@nik.produksi-pia.app';
@@ -769,6 +813,7 @@ async function afterLogin(session){
  document.body.classList.remove('locked');$('#authBox').innerHTML='';
  $('#userbar').innerHTML=`${esc(p.nama||p.nik||p.email||'')} (${p.role==='leader'?'leader '+(p.area?LB[p.area]:'tanpa area'):ROLEN[p.role]}) · <a href="#" id="logout">Keluar</a>`;
  boot();
+ if(p.role==='leader'&&!location.hash)showTab('aktual');
  await loadHist();
  if(p.role==='dev'){$('#adminPanel').hidden=false;loadUsers()}
 }
