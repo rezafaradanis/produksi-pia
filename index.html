@@ -637,12 +637,13 @@ function buildPlan(){
  fillSkuOptions();planInfo();
 }
 function needInfo(){const A=editArea();if(!A)return;document.querySelectorAll('[data-need]').forEach(e=>{const l=+e.dataset.need,v=SV(l,A),n=needOf(A,v.mesin||0);e.textContent=`Kebutuhan ${n.o} L + ${n.a} L atau P · hadir ${(v.l||0)+(v.p||0)}`})}
+function savedNote(A){const t=r=>{const d=new Date(r.updated_at);return isNaN(d)?'':' pukul '+d.toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit'}).replace('.',':')};return '<p class="mut" style="margin:8px 0 0">'+[0,1].map(l=>{const r=saRow(l,A);return r?`<span style="color:var(--ok);font-weight:600">Line ${l+1}: sudah tersimpan${t(r)}</span>`:`Line ${l+1}: belum tersimpan`}).join(' · ')+'</p>'}
 function buildStart(){
  const A=editArea(),el=$('#startIn');
  if(!A){el.innerHTML='<p class="mut" style="margin:0">Area Anda belum ditentukan admin, jadi bagian ini belum bisa diisi.</p>';return}
  const dis=canEdit()?'':' disabled';
  el.innerHTML=`<p class="mut" style="margin:0 0 8px">Area: <b>${LB[A]}</b></p>`+[0,1].map(l=>{const v=SV(l,A);return `<div class="row" style="margin-bottom:6px"><b style="min-width:60px">Line ${l+1}</b>${A==='wrap'?`<label class="f"><span>Flowrap jalan</span>${NI(`st0.${l}.wrap.w`,v.w,'min="0" step="1" style="width:76px"'+dis)}</label><label class="f"><span>Bundle jalan</span>${NI(`st0.${l}.wrap.r`,v.r,'min="0" step="1" style="width:76px"'+dis)}</label>`:A==='enc'?`<label class="f"><span>Wheilong jalan (100/mnt)</span>${NI(`st0.${l}.enc.w`,v.w,'min="0" step="1" style="width:76px"'+dis)}</label><label class="f"><span>Rheon jalan (60/mnt)</span>${NI(`st0.${l}.enc.r`,v.r,'min="0" step="1" style="width:76px"'+dis)}</label>`:`<label class="f"><span>Mesin jalan</span>${NI(`st0.${l}.${A}.mesin`,v.mesin,'min="0" step="1" style="width:76px"'+dis)}</label>`}<label class="f"><span>Hadir L</span>${NI(`st0.${l}.${A}.l`,v.l,'min="0" step="1" style="width:76px"'+dis)}</label><label class="f"><span>Hadir P</span>${NI(`st0.${l}.${A}.p`,v.p,'min="0" step="1" style="width:76px"'+dis)}</label><span class="mut" data-need="${l}"></span>${A==='mixer'?`<label class="f"><span>Stok SF pasta awal (batch)</span>${NI(`act.${l}.stk.pa`,STK(l).pa,'min="0" step="0.25"'+dis)}</label>`:A==='oven'?`<label class="f"><span>Stok oven dan aging awal (trolley)</span>${NI(`act.${l}.stk.ga`,STK(l).ga,'min="0" step="1"'+dis)}</label>`:''}</div>`}).join('')
-  +(A==='pack'?`<div class="box" style="margin-top:8px"><b>Orang di stasiun manual</b> <span class="mut">hadir hari ini</span><div class="row" style="margin-top:6px">`+MAN.map(k=>`<label class="f"><span>${LB[k]} (kebutuhan ${D.mplan[k].mp||0})</span>${NI(`manH.${k}`,D.manH[k]||0,'min="0" step="1"'+dis)}</label>`).join('')+`</div></div>`:'');
+  +savedNote(A)+(A==='pack'?`<div class="box" style="margin-top:8px"><b>Orang di stasiun manual</b> <span class="mut">hadir hari ini</span><div class="row" style="margin-top:6px">`+MAN.map(k=>`<label class="f"><span>${LB[k]} (kebutuhan ${D.mplan[k].mp||0})</span>${NI(`manH.${k}`,D.manH[k]||0,'min="0" step="1"'+dis)}</label>`).join('')+`</div></div>`:'');
  needInfo();
 }
 function buildAct(){
@@ -749,7 +750,7 @@ async function saveStart(){
  const rows=[0,1].map(l=>{const v=SV(l,A),K=STK(l);const ex=A==='mixer'?{sa:{pa:+K.pa||0}}:A==='oven'?{sa:{ga:+K.ga||0}}:A==='enc'?{enc:{w:+v.w||0,r:+v.r||0}}:A==='wrap'?{wrap:{f:+v.w||0,b:+v.r||0}}:A==='pack'&&l===0?{man:Object.fromEntries(MAN.map(k=>[k,+D.manH[k]||0]))}:{};return {work_date:D.actDate,shift:+D.actShift,line:l+1,area:A,hadir_l:v.l||0,hadir_p:v.p||0,mesin:A==='enc'?((+v.w||0)+(+v.r||0)):A==='wrap'?(+v.w||0):(v.mesin||0),extra:ex,updated_at:new Date().toISOString()}});
  const {error}=await SB.from('shift_area').upsert(rows,{onConflict:'work_date,shift,line,area'});
  if(error){msg.textContent='Gagal menyimpan: '+error.message;toast('Gagal menyimpan: '+error.message,1);return}
- await loadHist();$('#startMsg').textContent=`Awal shift ${LB[A]} tersimpan (${D.actDate}, shift ${D.actShift}).`;toast(`Awal shift ${LB[A]} tersimpan`);
+ await loadHist();buildStart();$('#startMsg').textContent=`Awal shift ${LB[A]} tersimpan (${D.actDate}, shift ${D.actShift}).`;toast(`Awal shift ${LB[A]} tersimpan`);
 }
 async function saveEnd(){
  const msg=$('#histMsg'),A=editArea();if(!guard(msg))return;
@@ -770,7 +771,7 @@ async function saveEnd(){
  await loadHist();$('#histMsg').textContent=`Hasil ${LB[A]} tersimpan (${D.actDate}, shift ${D.actShift}).`;toast(`Hasil ${LB[A]} tersimpan`);
 }
 async function loadHist(){
- const [a,b]=await Promise.all([SB.from('shift_area').select('work_date,shift,line,area,hadir_l,hadir_p,mesin,res').order('work_date',{ascending:false}).limit(4000),SB.from('day_plan').select('work_date,line,sku,tgt_ctn,jam_kerja,jam_istirahat').order('work_date',{ascending:false}).limit(500)]);
+ const [a,b]=await Promise.all([SB.from('shift_area').select('work_date,shift,line,area,hadir_l,hadir_p,mesin,extra,res,updated_at').order('work_date',{ascending:false}).limit(4000),SB.from('day_plan').select('work_date,line,sku,tgt_ctn,jam_kerja,jam_istirahat,manual').order('work_date',{ascending:false}).limit(500)]);
  if(a.error||b.error){histState='Gagal memuat data: '+(a.error||b.error).message;SA=[];PLAN=[];HIST=[];renderHist();return}
  SA=a.data;PLAN=b.data;buildHist();loadPlan();loadStart();loadAct();
  histState='Belum ada data histori. Isi hasil di akhir shift lalu simpan.';
