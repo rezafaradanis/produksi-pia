@@ -748,6 +748,22 @@ function mpTot(){
   if(mh){f1++;any=true;n1+=MAN.reduce((a,k)=>a+X.mp(k,sh),0);h1+=MAN.reduce((a,k)=>a+(+mh[k]||0),0)}
   if(any){need+=n1;have+=h1;nf+=f1;nt+=t1}});
  return {need,have,nf,nt}}
+function mpRec(){
+ const d=D.actDate,sh=+D.actShift,on=!!D.dayOn[sh],R=(l,a)=>SA.find(e=>e.work_date===d&&+e.shift===sh&&+e.line===l+1&&e.area===a);
+ const rows=[];
+ AST.forEach(s=>{const pr=[0,1].map(l=>R(l,s)),rep=pr.some(r=>r&&(r.mesin!=null||r.hadir_l!=null||r.hadir_p!=null)),mesin=pr.some(r=>r&&r.mesin!=null)?pr.reduce((t,r)=>t+(r?+r.mesin||0:0),0):null,hadir=pr.reduce((t,r)=>t+(r?(+r.hadir_l||0)+(+r.hadir_p||0):0),0),plan=on?+D.mpArea[s]||0:0,nm=mesin==null?null:(x=>x.o+x.a)(needOf(s,mesin));
+  rows.push({k:s,n:s==='oven'?'Oven dan aging':LB[s],mesin,plan,nm,hadir,rep})});
+ const pk=R(0,'pack'),mh=pk&&pk.extra&&pk.extra.man;
+ MAN.forEach(k=>{rows.push({k,n:LB[k],mesin:null,man:true,plan:on?+D.mplan[k].mp||0:0,nm:null,hadir:mh?+mh[k]||0:0,rep:!!mh})});
+ rows.forEach(r=>{r.ref=r.plan>0?r.plan:(r.nm!=null?r.nm:0);r.diff=r.rep?r.hadir-r.ref:null;r.note=[]
+  if(!r.rep)r.note.push('belum ada input hadir');
+  if(!r.man){if(r.mesin==null)r.note.push('mesin belum diinput');else if(r.nm!=null&&r.plan>0&&r.nm<r.plan)r.note.push(`mesin jalan ${r.mesin} hanya butuh ${r.nm} orang`);else if(r.nm!=null&&r.plan>0&&r.nm>r.plan)r.note.push(`mesin jalan ${r.mesin} butuh ${r.nm} orang, lebih dari rencana`)}
+  r.out=[];r.inn=[]});
+ const don=rows.filter(r=>r.diff>0).map(r=>({r,left:r.diff})),rec=rows.filter(r=>r.diff<0).map(r=>({r,left:-r.diff}));
+ don.sort((a,b)=>b.left-a.left);rec.sort((a,b)=>b.left-a.left);
+ don.forEach(dn=>{rec.forEach(rc=>{const m=Math.min(dn.left,rc.left);if(m>0){dn.r.out.push(`${m} ke ${rc.r.n}`);rc.r.inn.push(`${m} dari ${dn.r.n}`);dn.left-=m;rc.left-=m}})});
+ rows.forEach(r=>{const dn=don.find(x=>x.r===r),rc=rec.find(x=>x.r===r);r.spare=dn?dn.left:0;r.short=rc?rc.left:0});
+ return {sh,on,rows,spare:rows.reduce((t,r)=>t+r.spare,0),short:rows.reduce((t,r)=>t+r.short,0)}}
 function mpTotCur(){const b=D.realShift;D.realShift=String(D.actShift);try{return mpTot()}finally{D.realShift=b}}
 function outReal(){
  const X=realCtx();
@@ -1125,12 +1141,11 @@ function render(C,M,ev,N,plan,reasons,warn){
  });
  // MP table
  const R=plan.R,mv=plan.moves;
- h+=`<div class="panel"><h2>Man power: hadir vs kebutuhan</h2><div class="tw"><table class="lt"><thead><tr><th>Proses</th><th>Hadir L</th><th>Hadir P</th><th>Butuh<br>hanya L</th><th>Butuh<br>L atau P</th><th>Selisih</th><th class="l">Saran</th></tr></thead><tbody>
- ${ST.map(s=>{const r=R[s],need=r.only+r.any,have=r.L+r.P,diff=have-need;
-  const out=mv.filter(m=>m.from===s).map(m=>`${m.n} ${m.type} ke ${LB[m.to]}`),inn=mv.filter(m=>m.to===s).map(m=>`${m.n} ${m.type} dari ${LB[m.from]}`);
-  const short=r.remAny+r.remOnly;
-  return `<tr><td>${LB[s]}</td><td>${r.L}</td><td>${r.P}</td><td>${r.only}</td><td>${r.any}</td><td class="${diff<0?'bad':diff>0?'good':''}">${diff>0?'+':''}${diff}</td><td class="l">${[inn.length?'Terima: '+inn.join(', '):'',out.length?'Pindahkan: '+out.join(', '):'',short>0?`<span class="bad">kurang ${short} orang</span>`:''].filter(Boolean).join(' · ')||'<span class="mut">-</span>'}</td></tr>`}).join('')}
- </tbody><tfoot><tr><td>Total</td><td>${hL}</td><td>${hP}</td><td>${needL}</td><td>${needA}</td><td class="${hL+hP-needL-needA<0?'bad':''}">${hL+hP-needL-needA>0?'+':''}${hL+hP-needL-needA}</td><td class="l">${plan.spareL||plan.spareP?`Orang menganggur: ${plan.spareL} L, ${plan.spareP} P`:''}</td></tr></tfoot></table></div></div>`;
+ const MR=mpRec();
+ h+=`<div class="panel"><h2>Man power: rencana vs hadir · shift ${MR.sh}</h2><div class="mut" style="margin-bottom:6px">Kebutuhan mengikuti rencana admin${MR.on?'':' (shift ini tidak jalan)'}. Bila rencana kosong dipakai kebutuhan dari mesin yang jalan.</div><div class="tw"><table class="lt"><thead><tr><th>Area</th><th>Mesin jalan</th><th>Rencana MP</th><th>Butuh<br>(mesin jalan)</th><th>Hadir</th><th>Selisih</th><th class="l">Rekomendasi</th></tr></thead><tbody>
+ ${MR.rows.map(r=>{const rec=[r.inn.length?'<b class="good">Tambah</b> '+r.inn.join(', '):'',r.out.length?'<b>Kurangi</b> '+r.out.join(', '):'',r.spare>0?`<b>Kurangi</b> ${r.spare} (lebih, bisa cadangan)`:'',r.short>0?`<b class="bad">Tambah ${r.short}</b> (kurang)`:'',r.diff===0?'<span class="good">Pas</span>':''].filter(Boolean).join(' · ');
+  return `<tr><td>${r.n}</td><td>${r.man?'-':r.mesin==null?'?':r.mesin}</td><td>${r.plan>0?r.plan:'<span class="mut">-</span>'}</td><td>${r.nm==null?'-':r.nm}</td><td>${r.rep?r.hadir:'<span class="mut">-</span>'}</td><td class="${r.diff==null?'':r.diff<0?'bad':r.diff>0?'good':''}">${r.diff==null?'-':(r.diff>0?'+':'')+r.diff}</td><td class="l">${[rec,r.note.length?`<span class="mut">${r.note.join('; ')}</span>`:''].filter(Boolean).join('<br>')||'<span class="mut">-</span>'}</td></tr>`}).join('')}
+ </tbody><tfoot><tr><td>Total</td><td></td><td>${MR.rows.reduce((t,r)=>t+r.plan,0)}</td><td>${MR.rows.reduce((t,r)=>t+(r.nm||0),0)}</td><td>${MR.rows.reduce((t,r)=>t+(r.rep?r.hadir:0),0)}</td><td></td><td class="l">${MR.spare||MR.short?`Lebih ${MR.spare} orang · Kurang ${MR.short} orang`:''}</td></tr></tfoot></table></div></div>`;
  $('#res').innerHTML=h;
  // insights
  const ins=[];
