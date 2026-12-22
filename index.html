@@ -394,7 +394,7 @@ function defaults(){
  const hadir={};ST.forEach(s=>hadir[s]={L:hd[s][0],P:hd[s][1]});
  return {H:420,jk:7,ji:1,areaSel:'cooker',st0:[{},{}],mode:'auto',pak:4,trolley:{n:2856},skus,hadir,
   lines:[{on:true,sku:0,tgtCtn:0,target:0,co:0,sfKg:0,packOff:false,cfg:zeroC()},{on:true,sku:1,tgtCtn:0,target:0,co:0,sfKg:0,packOff:false,cfg:zeroC()}],
-  manual:{bucket:{tb:0.04,prod:15},pouch:{tb:0.05,prod:20},pcsan:{tb:0.02,prod:30},stokB:0},mplan:{bucket:{mp:0},pouch:{mp:0},pcsan:{mp:0}},manH:{bucket:0,pouch:0,pcsan:0},manO:{bucket:0,pouch:0,pcsan:0},
+  manual:{bucket:{tb:0.04,prod:15},pouch:{tb:0.05,prod:20},pcsan:{tb:0.02,prod:30},stokB:0},mplan:{bucket:{mp:15},pouch:{mp:0},pcsan:{mp:0}},manH:{bucket:0,pouch:0,pcsan:0},manO:{bucket:0,pouch:0,pcsan:0},
   encSpd:{w:100,r:60},bundSpd:100,
   pool:{cooker:{n:20,batch:500,cycle:150,yield:95},mixer:{n:8,batch:187.5,cycle:55,yield:95}},
   act:[0,1].map(()=>({enc:{q:0,m:0,t:420},oven:{q:0,m:0,t:420},wrap:{q:0,m:0,t:420},pack:{q:0,m:0,t:420}})),useAct:false,actSrc:'input',actShift:1,actDate:(()=>{const d=new Date(),z=n=>String(n).padStart(2,'0');return d.getFullYear()+'-'+z(d.getMonth()+1)+'-'+z(d.getDate())})(),
@@ -433,7 +433,7 @@ function capsOf(l,c){
 }
 const B20=()=>{const x=D.skus.find(y=>+y.g===20)||D.skus[0];return batchPcs(x)};
 const mT=k=>(+D.manual[k].tb||0)*B20(),mS=()=>(+D.manual.stokB||0)*B20();
-function manualOrang(){const M={};MAN.forEach(k=>{const m=D.manual[k],tg=mT(k);M[k]=tg>0&&m.prod>0?Math.ceil(tg/(m.prod*D.H)-1e-9):0});return M}
+function manualOrang(){const M={};MAN.forEach(k=>{const m=D.manual[k],tg=mT(k);const mp=+D.mplan[k].mp||0;M[k]=mp>0?mp:(tg>0&&m.prod>0?Math.ceil(tg/(m.prod*D.H)-1e-9):0)});return M}
 function evalAll(C,M){
  const Ls=D.lines.map((L,l)=>{
   if(!L.on)return {on:false,caps:{cooker:0,mixer:0,enc:0,oven:0,aging:Infinity,wrap:0,pack:0,Heff:D.H},W:0,share:0,packOut:0,T:0,outPcs:0,g20:false,stage:{},bn:'-',mn:0};
@@ -680,7 +680,7 @@ function loadPlan(){
   if(p){any=true;const i=D.skus.findIndex(s=>s.n===p.sku);if(i>=0)L.sku=i;L.tgtCtn=+p.tgt_ctn;D.jk=+p.jam_kerja;D.ji=+p.jam_istirahat}else L.tgtCtn=0});
  if(!any){D.jk=7;D.ji=1}
  const p1=PLAN.find(x=>x.work_date===D.actDate&&+x.line===1),pm=p1&&p1.manual;
- MAN.forEach(k=>{D.mplan[k].mp=pm&&pm[k]?+pm[k].mp||0:0;if(pm&&pm[k])D.manual[k].tb=+pm[k].tb||0});
+ MAN.forEach(k=>{D.mplan[k].mp=(pm&&pm[k]?+pm[k].mp:0)||(k==='bucket'?15:0);if(pm&&pm[k])D.manual[k].tb=+pm[k].tb||0});
  D.H=Math.round(D.jk*60);const h=$('[data-p=H]');if(h)h.value=D.H;
 }
 function loadStart(){[0,1].forEach(l=>AST.forEach(s=>{const r=saRow(l,s),v=SV(l,s);v.l=r?+r.hadir_l||0:0;v.p=r?+r.hadir_p||0:0;v.mesin=r?+r.mesin||0:0;if(s==='enc'){const e=r&&r.extra&&r.extra.enc;v.w=e?+e.w||0:(r?+r.mesin||0:0);v.r=e?+e.r||0:0}if(s==='wrap'){const e=r&&r.extra&&r.extra.wrap;v.w=e?+e.f||0:(r?+r.mesin||0:0);v.r=e?+e.b||0:0}}));
