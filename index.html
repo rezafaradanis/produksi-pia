@@ -355,6 +355,10 @@ input,select,button{font-size:16px}
   <p class="mut" style="margin:0 0 10px">Rata-rata dibobot menit mesin jalan, diurutkan dari loss terbesar. Itu kandidat perbaikan pertama.</p>
   <div id="histOut"></div>
  </div>
+ <div class="panel"><h2>Data masukan leader</h2>
+  <p class="mut" style="margin:0 0 10px">Semua isian awal dan akhir shift yang sudah tersimpan, termasuk yang belum lengkap. Hanya admin developer yang bisa menghapus.</p>
+  <div id="rawOut"></div>
+ </div>
 </section>
 
 <section class="tab" data-t="atur" hidden>
@@ -777,7 +781,19 @@ async function loadHist(){
  histState='Belum ada data histori. Isi hasil di akhir shift lalu simpan.';
  buildAll();renderHist();recalc();DIRTY=false;_lh=Date.now();
 }
+const AN={cooker:'Cooker',mixer:'Mixer',enc:'Encrusting',oven:'Oven',wrap:'Wrapping',pack:'Packing'};
+function renderRaw(){
+ const el=$('#rawOut');if(!el)return;
+ if(!SA.length){el.innerHTML='<p class="mut" style="margin:0">Belum ada isian tersimpan.</p>';return}
+ const days={};SA.forEach(r=>{(days[r.work_date]||(days[r.work_date]=[])).push(r)});
+ const dv=isDev();let h='';
+ Object.keys(days).sort().reverse().slice(0,14).forEach(d=>{
+  const rows=days[d].slice().sort((a,b)=>a.shift-b.shift||a.line-b.line||AST.indexOf(a.area)-AST.indexOf(b.area));
+  h+=`<div class="box" style="margin-bottom:10px"><div class="row"><b>${esc(d)}</b><span class="mut">${rows.length} isian</span>${dv?`<button type="button" class="btn" data-delday="${esc(d)}" style="margin-left:auto">Hapus semua tanggal ini</button>`:''}</div><div class="tw"><table class="lt"><thead><tr><th>Shift</th><th>Line</th><th>Area</th><th>Awal</th><th>Akhir</th><th>Diisi</th>${dv?'<th></th>':''}</tr></thead><tbody>`+rows.map(r=>{const t=new Date(r.updated_at),ts=isNaN(t)?'':t.toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit'}).replace('.',':');return `<tr><td>${esc(r.shift)}</td><td>${esc(r.line)}</td><td class="l">${esc(AN[r.area]||r.area)}</td><td>${(+r.hadir_l||0)+(+r.hadir_p||0)>0||+r.mesin>0?'✓':'-'}</td><td>${r.res&&r.res.out>0?'✓':'-'}</td><td>${ts}</td>${dv?`<td><button type="button" class="btn" data-delrow="${esc(r.work_date)}|${esc(r.shift)}|${esc(r.line)}|${esc(r.area)}">Hapus</button></td>`:''}</tr>`}).join('')+'</tbody></table></div></div>'});
+ el.innerHTML=h;
+}
 function renderHist(){
+ renderRaw();
  renderRecap();
  const el=$('#histOut');if(!el)return;
  if(!HIST.length){el.innerHTML=`<p class="mut" style="margin:0">${esc(histState)}</p>`;return}
@@ -797,6 +813,10 @@ document.addEventListener('click',async e=>{
  if(q('#saveStart')){saveStart();return}
  if(q('#savePlan')){savePlan();return}
  if(q('#reload')){loadHist();return}
+ const dr=q('[data-delrow]');
+ if(dr&&SB){const [dt,sh,ln,ar]=dr.dataset.delrow.split('|');if(confirm(`Hapus isian ${AN[ar]||ar}, line ${ln}, shift ${sh}, tanggal ${dt}?`)){const {data,error}=await SB.from('shift_area').delete().eq('work_date',dt).eq('shift',sh).eq('line',ln).eq('area',ar).select();if(error)toast('Gagal menghapus: '+error.message,1);else if(!data||!data.length)toast('Tidak terhapus. Hanya admin developer yang bisa menghapus.',1);else{toast('Isian dihapus');await loadHist()}}return}
+ const dd=q('[data-delday]');
+ if(dd&&SB){const dt=dd.dataset.delday;if(confirm(`Hapus SEMUA isian leader tanggal ${dt}? Ini tidak bisa dibatalkan.`)){const {data,error}=await SB.from('shift_area').delete().eq('work_date',dt).select();if(error)toast('Gagal menghapus: '+error.message,1);else if(!data||!data.length)toast('Tidak terhapus. Hanya admin developer yang bisa menghapus.',1);else{toast(`${data.length} isian dihapus`);await loadHist()}}return}
  const d=q('[data-del]');
  if(d&&SB&&confirm('Hapus data histori ini?')){const [dt,sh,ln]=d.dataset.del.split('|');const {error}=await SB.from('shift_area').delete().eq('work_date',dt).eq('shift',sh).eq('line',ln);if(error)$('#histMsg').textContent='Gagal menghapus: '+error.message;else loadHist();return}
  if(q('#saveMaster')){saveMaster();return}
