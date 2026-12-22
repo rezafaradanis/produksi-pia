@@ -549,7 +549,9 @@ function buildStatic(){
  <p class="mut"><span class="est">estimasi</span> hilang dari baris varian setelah Anda mengubah salah satu angkanya.</p>`;
  fillSkuOptions();updEst();buildAll();
 }
-const isAdmin=()=>!!(ME&&ME.role==='admin');
+const isAdmin=()=>!!(ME&&(ME.role==='admin'||ME.role==='dev'));
+const isDev=()=>!!(ME&&ME.role==='dev');
+const ROLEN={dev:'admin developer',admin:'admin produksi',leader:'leader'};
 const editArea=()=>isAdmin()?(D.areaSel||'cooker'):((ME&&ME.area)||'');
 const canEdit=()=>isAdmin()||!!(ME&&ME.area);
 function SV(l,s){const x=D.st0||(D.st0=[{},{}]),o=x[l]||(x[l]={});return o[s]||(o[s]={l:0,p:0,mesin:0})}
@@ -697,7 +699,7 @@ function renderHist(){
  let h=lossBars(items);
  const ent=[...HIST].sort((a,b)=>(b.date+b.shift).localeCompare(a.date+a.shift)||a.line-b.line).slice(0,60);
  h+=`<details style="margin-top:16px"><summary>Lihat data harian (${HIST.length})</summary><div class="tw" style="margin-top:8px"><table class="lt"><thead><tr><th>Tanggal</th><th>Shift</th><th>Line</th><th>Varian</th>`+AST.map(s=>`<th>${LB[s]}<br>aktual vs std</th>`).join('')+'<th></th></tr></thead><tbody>';
- ent.forEach(e=>{h+=`<tr><td class="l">${esc(e.date)}</td><td>${esc(e.shift)}</td><td>${esc(e.line)}</td><td class="l">${esc(e.sku)}</td>`+AST.map(s=>{const a=e.st&&e.st[s];return `<td>${a&&a.m*a.t>0&&a.std>0?fmt(a.out/(a.m*a.t)/a.std*100,0)+'%':'-'}</td>`}).join('')+`<td>${ME&&ME.role==='admin'?`<button type="button" data-del="${esc(e.id)}" title="Hapus data ini (admin)" style="border:0;background:none;color:inherit;cursor:pointer">✕</button>`:''}</td></tr>`});
+ ent.forEach(e=>{h+=`<tr><td class="l">${esc(e.date)}</td><td>${esc(e.shift)}</td><td>${esc(e.line)}</td><td class="l">${esc(e.sku)}</td>`+AST.map(s=>{const a=e.st&&e.st[s];return `<td>${a&&a.m*a.t>0&&a.std>0?fmt(a.out/(a.m*a.t)/a.std*100,0)+'%':'-'}</td>`}).join('')+`<td>${isDev()?`<button type="button" data-del="${esc(e.id)}" title="Hapus data ini (admin developer)" style="border:0;background:none;color:inherit;cursor:pointer">✕</button>`:''}</td></tr>`});
  h+='</tbody></table></div></details>';
  el.innerHTML=h;
 }
@@ -710,7 +712,8 @@ document.addEventListener('click',async e=>{
  const d=q('[data-del]');
  if(d&&SB&&confirm('Hapus data histori ini?')){const [dt,sh,ln]=d.dataset.del.split('|');const {error}=await SB.from('shift_area').delete().eq('work_date',dt).eq('shift',sh).eq('line',ln);if(error)$('#histMsg').textContent='Gagal menghapus: '+error.message;else loadHist();return}
  if(q('#saveMaster')){saveMaster();return}
- const ap=q('[data-ap]');if(ap){setUser(ap.dataset.ap,{approved:ap.dataset.v==='1'});return}
+ const ap=q('[data-ap]');if(ap){setUser(ap.dataset.ap,{approved:ap.dataset.v==='1',rejected:false});return}
+ const rj=q('[data-rj]');if(rj){setUser(rj.dataset.rj,{approved:false,rejected:true});return}
  const tb=q('#tabs button');if(tb){showTab(tb.dataset.t);return}
  if(q('#logout')){await SB.auth.signOut();location.reload()}
 });
@@ -722,40 +725,52 @@ async function saveMaster(){
 }
 function applyMaster(m){if(!m)return;['skus','pool','avail','encSpd','mp','pak','trolley'].forEach(k=>{if(m[k]!==undefined)D[k]=m[k]})}
 async function loadUsers(){
- const {data,error}=await SB.from('profiles').select('id,email,role,approved,area,created_at').order('created_at');
+ const {data,error}=await SB.from('profiles').select('id,email,role,approved,area,nik,nama,rejected,created_at').order('created_at');
  const el=$('#userList');if(error){el.textContent='Gagal memuat pengguna: '+error.message;return}
- el.innerHTML='<table class="lt"><thead><tr><th>Email</th><th>Peran</th><th>Area</th><th>Status</th><th></th></tr></thead><tbody>'+data.map(u=>`<tr><td class="l">${esc(u.email||'')}</td><td>${esc(u.role)}</td><td>${u.role==='admin'?'semua':`<select data-uarea="${esc(u.id)}"><option value="">belum ada</option>${AST.map(s=>`<option value="${s}"${u.area===s?' selected':''}>${LB[s]}</option>`).join('')}</select>`}</td><td>${u.approved?'disetujui':'menunggu'}</td><td>${u.id===ME.id?'':`<button type="button" class="btn" data-ap="${esc(u.id)}" data-v="${u.approved?0:1}">${u.approved?'Cabut akses':'Setujui'}</button>`}</td></tr>`).join('')+'</tbody></table>';
+ el.innerHTML='<table class="lt"><thead><tr><th>Pengguna</th><th>Peran</th><th>Area</th><th>Status</th><th></th></tr></thead><tbody>'+data.map(u=>`<tr><td class="l">${esc(u.nama||u.email||'')}<div class="cv">${esc(u.nik?'NIK '+u.nik:(u.email||''))}</div></td><td>${u.id===ME.id?esc(ROLEN[u.role]||u.role):`<select data-urole="${esc(u.id)}">${['leader','admin','dev'].map(r=>`<option value="${r}"${u.role===r?' selected':''}>${ROLEN[r]}</option>`).join('')}</select>`}</td><td>${u.role!=='leader'?'semua':`<select data-uarea="${esc(u.id)}"><option value="">belum ada</option>${AST.map(s=>`<option value="${s}"${u.area===s?' selected':''}>${LB[s]}</option>`).join('')}</select>`}</td><td>${u.approved?'disetujui':u.rejected?'ditolak':'menunggu'}</td><td>${u.id===ME.id?'':u.approved?`<button type="button" class="btn" data-ap="${esc(u.id)}" data-v="0">Cabut akses</button>`:`<button type="button" class="btn pri" data-ap="${esc(u.id)}" data-v="1">Setujui</button> ${u.rejected?'':`<button type="button" class="btn" data-rj="${esc(u.id)}">Tolak</button>`}`}</td></tr>`).join('')+'</tbody></table>';
 }
-document.addEventListener('change',e=>{const s=e.target.closest&&e.target.closest('[data-uarea]');if(s)setUser(s.dataset.uarea,{area:s.value||null})});
+document.addEventListener('change',e=>{const r=e.target.closest&&e.target.closest('[data-urole]');if(r){if(confirm('Ubah peran pengguna ini menjadi '+ROLEN[r.value]+'?'))setUser(r.dataset.urole,{role:r.value});else loadUsers();return}const s=e.target.closest&&e.target.closest('[data-uarea]');if(s)setUser(s.dataset.uarea,{area:s.value||null})});
 async function setUser(id,patch){const {error}=await SB.from('profiles').update(patch).eq('id',id);if(error)alert('Gagal: '+error.message);loadUsers()}
 
 /* ---------- login ---------- */
 function showTab(n){document.querySelectorAll('.tab').forEach(s=>s.hidden=s.dataset.t!==n);document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===n));try{sessionStorage.setItem('tab',n)}catch(e){}}
 function showAuth(h){$('#authBox').innerHTML=h;document.body.classList.add('locked')}
+const NIKRE=/^[A-Za-z0-9._-]{3,32}$/;
+const nikEmail=n=>n.includes('@')?n.trim():n.trim().toLowerCase()+'@nik.produksi-pia.app';
 function loginForm(msg){
- showAuth(`<form id="lf"><div class="amark">P</div><h2 style="margin:14px 0 2px">Perencana Produksi Pia</h2><p class="mut" style="margin:0 0 10px">Masuk untuk mengisi data produksi dan melihat loss capacity.</p><input type="email" id="em" required placeholder="Email" autocomplete="username"><input type="password" id="pw" required minlength="8" placeholder="Password (min. 8 karakter)" autocomplete="current-password"><div class="row"><button type="submit" class="pri">Masuk</button><button type="button" id="su">Daftar</button></div><p class="mut" id="am">${esc(msg||'')}</p></form>`);
+ showAuth(`<form id="lf"><div class="amark">P</div><h2 style="margin:14px 0 2px">Perencana Produksi Pia</h2><p class="mut" style="margin:0 0 10px">Masuk dengan NIK dan password. Belum punya akun? Daftar dulu, lalu tunggu admin menyetujui.</p><input id="nk" required placeholder="NIK" autocomplete="username"><input type="password" id="pw" required minlength="8" placeholder="Password" autocomplete="current-password"><div class="row"><button class="pri" type="submit">Masuk</button><button type="button" id="su">Daftar akun baru</button></div><p class="mut" id="am" style="margin:10px 0 0">${esc(msg||'')}</p></form>`);
  const f=$('#lf'),am=$('#am');
  f.addEventListener('submit',async ev=>{ev.preventDefault();am.textContent='Memproses…';
-  const {data,error}=await SB.auth.signInWithPassword({email:$('#em').value.trim(),password:$('#pw').value});
-  if(error){am.textContent='Gagal masuk: '+error.message;return}
+  const {data,error}=await SB.auth.signInWithPassword({email:nikEmail($('#nk').value),password:$('#pw').value});
+  if(error){am.textContent=/invalid login/i.test(error.message)?'NIK atau password salah.':'Gagal masuk: '+error.message;return}
   afterLogin(data.session)});
- $('#su').addEventListener('click',async()=>{if(!f.reportValidity())return;am.textContent='Memproses…';
-  const {data,error}=await SB.auth.signUp({email:$('#em').value.trim(),password:$('#pw').value,options:{emailRedirectTo:location.href.split('#')[0]}});
-  if(error){am.textContent='Gagal daftar: '+error.message;return}
-  if(data.session)afterLogin(data.session);else am.textContent='Pendaftaran diterima. Cek email untuk konfirmasi bila diminta, lalu tunggu persetujuan admin sebelum masuk.'});
+ $('#su').addEventListener('click',()=>signupForm());
+}
+function signupForm(msg){
+ showAuth(`<form id="sf"><div class="amark">P</div><h2 style="margin:14px 0 2px">Daftar akun</h2><p class="mut" style="margin:0 0 10px">Isi data Anda. Akun baru aktif setelah disetujui admin.</p><input id="nk" required placeholder="NIK" autocomplete="username" maxlength="32"><input id="nm" required placeholder="Nama lengkap" autocomplete="name" maxlength="80"><input type="password" id="pw" required minlength="8" placeholder="Password (min. 8 karakter)" autocomplete="new-password"><input type="password" id="pw2" required minlength="8" placeholder="Ulangi password" autocomplete="new-password"><div class="row"><button class="pri" type="submit">Kirim pendaftaran</button><button type="button" id="bk">Kembali</button></div><p class="mut" id="am" style="margin:10px 0 0">${esc(msg||'')}</p></form>`);
+ const am=$('#am');
+ $('#bk').addEventListener('click',()=>loginForm());
+ $('#sf').addEventListener('submit',async ev=>{ev.preventDefault();
+  const nik=$('#nk').value.trim(),nama=$('#nm').value.trim();
+  if(!NIKRE.test(nik)){am.textContent='NIK 3 sampai 32 karakter: huruf, angka, titik, strip, atau garis bawah.';return}
+  if($('#pw').value!==$('#pw2').value){am.textContent='Password dan pengulangannya tidak sama.';return}
+  am.textContent='Memproses…';
+  const {data,error}=await SB.auth.signUp({email:nikEmail(nik),password:$('#pw').value,options:{data:{nik,nama}}});
+  if(error){am.textContent=/already registered|already been/i.test(error.message)?'NIK ini sudah terdaftar. Silakan masuk.':'Gagal daftar: '+error.message;return}
+  if(data.session)afterLogin(data.session);else loginForm('Pendaftaran terkirim. Tunggu admin menyetujui, lalu masuk dengan NIK dan password.')});
 }
 async function afterLogin(session){
- const {data:p,error}=await SB.from('profiles').select('id,email,role,approved,area').eq('id',session.user.id).maybeSingle();
+ const {data:p,error}=await SB.from('profiles').select('id,email,role,approved,area,nik,nama,rejected').eq('id',session.user.id).maybeSingle();
  if(error||!p){showAuth(`<h2 style="margin-top:0">Gagal memuat akun</h2><p class="mut">${esc(error?error.message:'Profil tidak ditemukan.')}</p><button type="button" class="btn" id="logout">Keluar</button>`);return}
  ME=p;
- if(!p.approved){showAuth(`<h2 style="margin-top:0">Menunggu persetujuan</h2><p class="mut">Akun ${esc(p.email||'')} sudah terdaftar. Admin perlu menyetujui sebelum Anda bisa memakai aplikasi.</p><button type="button" class="btn" id="logout">Keluar</button>`);return}
+ if(!p.approved){showAuth(p.rejected?`<h2 style="margin-top:0">Pendaftaran ditolak</h2><p class="mut">Pendaftaran ${esc(p.nik||'')} ditolak admin. Hubungi admin bila ini keliru.</p><button type="button" class="btn" id="logout">Keluar</button>`:`<h2 style="margin-top:0">Menunggu persetujuan</h2><p class="mut">Akun ${esc(p.nama||p.nik||'')} sudah terdaftar. Admin perlu menyetujui sebelum Anda bisa memakai aplikasi.</p><button type="button" class="btn" id="logout">Keluar</button>`);return}
  const {data:s}=await SB.from('app_settings').select('data').eq('id',1).maybeSingle();
  MASTER=s?s.data:null;
  document.body.classList.remove('locked');$('#authBox').innerHTML='';
- $('#userbar').innerHTML=`${esc(p.email||'')} (${p.role==='admin'?'admin':'leader '+(p.area?LB[p.area]:'tanpa area')}) · <a href="#" id="logout">Keluar</a>`;
+ $('#userbar').innerHTML=`${esc(p.nama||p.nik||p.email||'')} (${p.role==='leader'?'leader '+(p.area?LB[p.area]:'tanpa area'):ROLEN[p.role]}) · <a href="#" id="logout">Keluar</a>`;
  boot();
  await loadHist();
- if(p.role==='admin'){$('#adminPanel').hidden=false;loadUsers()}
+ if(p.role==='dev'){$('#adminPanel').hidden=false;loadUsers()}
 }
 async function start(){
  if(CFG.url.startsWith('__')){showAuth('<h2 style="margin-top:0">Belum dikonfigurasi</h2><p class="mut">Isi SUPABASE_URL dan SUPABASE_KEY di index.html.</p>');return}
