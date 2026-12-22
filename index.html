@@ -757,9 +757,9 @@ function mpRec(){
   rows.push({k:s,n:s==='oven'?'Oven dan aging':LB[s],mesin,plan,nm,hadir,rep})});
  const pk=R(0,'pack'),mh=pk&&pk.extra&&pk.extra.man;
  MAN.forEach(k=>{rows.push({k,n:LB[k],mesin:null,man:true,plan:on?+D.mplan[k].mp||0:0,nm:null,hadir:mh?+mh[k]||0:0,rep:!!mh})});
- rows.forEach(r=>{r.ref=r.plan>0?r.plan:(r.nm!=null?r.nm:0);r.diff=r.rep?r.hadir-r.ref:null;r.note=[]
+ rows.forEach(r=>{r.ref=r.nm!=null?r.nm:r.plan;r.diff=r.rep?r.hadir-r.ref:null;r.note=[]
   if(!r.rep)r.note.push('belum ada input hadir');
-  if(!r.man){if(r.mesin==null)r.note.push('mesin belum diinput');else if(r.nm!=null&&r.plan>0&&r.nm<r.plan)r.note.push(`mesin jalan ${r.mesin} hanya butuh ${r.nm} orang`);else if(r.nm!=null&&r.plan>0&&r.nm>r.plan)r.note.push(`mesin jalan ${r.mesin} butuh ${r.nm} orang, lebih dari rencana`)}
+  if(!r.man){if(r.mesin==null)r.note.push('mesin belum diinput');else if(r.nm!=null&&r.plan>0&&r.nm<r.plan)r.note.push(`mesin jalan ${r.mesin} hanya butuh ${r.nm} orang (rencana ${r.plan})`);else if(r.nm!=null&&r.plan>0&&r.nm>r.plan)r.note.push(`mesin jalan ${r.mesin} butuh ${r.nm} orang, lebih dari rencana ${r.plan}`)}
   r.out=[];r.inn=[]});
  const don=rows.filter(r=>r.diff>0).map(r=>({r,left:r.diff})),rec=rows.filter(r=>r.diff<0).map(r=>({r,left:-r.diff}));
  don.sort((a,b)=>b.left-a.left);rec.sort((a,b)=>b.left-a.left);
@@ -1170,7 +1170,7 @@ function render(C,M,ev,N,plan,reasons,warn){
  // MP table
  const R=plan.R,mv=plan.moves;
  const MR=mpRec();
- h+=`<div class="panel"><h2>Man power: rencana vs hadir · shift ${MR.sh}</h2><div class="mut" style="margin-bottom:6px">Kebutuhan mengikuti rencana admin${MR.on?'':' (shift ini tidak jalan)'}. Bila rencana kosong dipakai kebutuhan dari mesin yang jalan.</div><div class="tw"><table class="lt"><thead><tr><th>Area</th><th>Mesin jalan</th><th>Rencana MP</th><th>Butuh<br>(mesin jalan)</th><th>Hadir</th><th>Selisih</th><th class="l">Rekomendasi</th></tr></thead><tbody>
+ h+=`<div class="panel"><h2>Man power: rencana vs hadir · shift ${MR.sh}</h2><div class="mut" style="margin-bottom:6px">Selisih = hadir − butuh (dari mesin yang jalan). Orang lebih → kurangi, orang kurang → tambah. Rencana admin hanya acuan${MR.on?'':' (shift ini tidak jalan)'}; bila mesin belum diinput dipakai rencana.</div><div class="tw"><table class="lt"><thead><tr><th>Area</th><th>Mesin jalan</th><th>Rencana MP</th><th>Butuh<br>(mesin jalan)</th><th>Hadir</th><th>Selisih</th><th class="l">Rekomendasi</th></tr></thead><tbody>
  ${MR.rows.map(r=>{const rec=[r.inn.length?'<b class="good">Tambah</b> '+r.inn.join(', '):'',r.out.length?'<b>Kurangi</b> '+r.out.join(', '):'',r.spare>0?`<b>Kurangi</b> ${r.spare} (lebih, bisa cadangan)`:'',r.short>0?`<b class="bad">Tambah ${r.short}</b> (kurang)`:'',r.diff===0?'<span class="good">Pas</span>':''].filter(Boolean).join(' · ');
   return `<tr><td>${r.n}</td><td>${r.man?'-':r.mesin==null?'?':r.mesin}</td><td>${r.plan>0?r.plan:'<span class="mut">-</span>'}</td><td>${r.nm==null?'-':r.nm}</td><td>${r.rep?r.hadir:'<span class="mut">-</span>'}</td><td class="${r.diff==null?'':r.diff<0?'bad':r.diff>0?'good':''}">${r.diff==null?'-':(r.diff>0?'+':'')+r.diff}</td><td class="l">${[rec,r.note.length?`<span class="mut">${r.note.join('; ')}</span>`:''].filter(Boolean).join('<br>')||'<span class="mut">-</span>'}</td></tr>`}).join('')}
  </tbody><tfoot><tr><td>Total</td><td></td><td>${MR.rows.reduce((t,r)=>t+r.plan,0)}</td><td>${MR.rows.reduce((t,r)=>t+(r.nm||0),0)}</td><td>${MR.rows.reduce((t,r)=>t+(r.rep?r.hadir:0),0)}</td><td></td><td class="l">${MR.spare||MR.short?`Lebih ${MR.spare} orang · Kurang ${MR.short} orang`:''}</td></tr></tfoot></table></div></div>`;
