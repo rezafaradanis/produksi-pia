@@ -390,10 +390,10 @@ function defaults(){
  return {H:420,jk:7,ji:1,areaSel:'cooker',st0:[{},{}],mode:'auto',pak:4,trolley:{n:2856},skus,hadir,
   lines:[{on:true,sku:0,tgtCtn:0,target:0,co:0,sfKg:0,packOff:false,cfg:zeroC()},{on:true,sku:1,tgtCtn:0,target:0,co:0,sfKg:0,packOff:false,cfg:zeroC()}],
   manual:{bucket:{tb:0.04,prod:15},pouch:{tb:0.05,prod:20},pcsan:{tb:0.02,prod:30},stokB:0},mplan:{bucket:{mp:0},pouch:{mp:0},pcsan:{mp:0}},manH:{bucket:0,pouch:0,pcsan:0},manO:{bucket:0,pouch:0,pcsan:0},
-  encSpd:{w:100,r:60},
+  encSpd:{w:100,r:60},bundSpd:100,
   pool:{cooker:{n:20,batch:500,cycle:150,yield:95},mixer:{n:8,batch:187.5,cycle:55,yield:95}},
   act:[0,1].map(()=>({enc:{q:0,m:0,t:420},oven:{q:0,m:0,t:420},wrap:{q:0,m:0,t:420},pack:{q:0,m:0,t:420}})),useAct:false,actSrc:'input',actShift:1,actDate:(()=>{const d=new Date(),z=n=>String(n).padStart(2,'0');return d.getFullYear()+'-'+z(d.getMonth()+1)+'-'+z(d.getDate())})(),
-  avail:[{encW:8,encR:18,oven:13,wrap:14,pack:1,rack:239904},{encW:4,encR:13,oven:12,wrap:14,pack:1,rack:239904}],
+  avail:[{encW:8,encR:18,oven:13,wrap:14,bund:14,pack:1,rack:239904},{encW:4,encR:13,oven:12,wrap:14,bund:14,pack:1,rack:239904}],
   mp:{cooker:{lo:0.5,la:0,fo:8,fa:0},mixer:{lo:1,la:0,fo:2,fa:0},enc:{lo:0.5,la:0,fo:1,fa:0},oven:{lo:0.25,la:0,fo:2,fa:0},aging:{lo:0,la:0,fo:2,fa:0},wrap:{lo:0.7143,la:0.7143,fo:0,fa:2.5},pack:{lo:0,la:0,fo:7.5,fa:0}}};
 }
 let D=defaults();
@@ -424,7 +424,7 @@ function capsOf(l,c){
  const stock=L.sfKg*1000/Math.max(1,s.pasta)/Heff;
  const eW=Math.min(c.enc,A.encW),eR=Math.min(Math.max(0,c.enc-A.encW),A.encR);
  return {cooker:c.cooker*cookPer+stock,mixer:c.mixer*mixPer,enc:(eW*D.encSpd.w+eR*D.encSpd.r)*ratio(l,'enc'),oven:c.oven*s.oven*ratio(l,'oven'),
-  aging:A.rack>0&&s.aging>0?A.rack/(s.aging*60):Infinity,wrap:c.wrap*s.wrap*ratio(l,'wrap'),pack:L.packOff?0:c.pack*s.pack*ratio(l,'pack'),Heff,cookPer,mixPer};
+  aging:A.rack>0&&s.aging>0?A.rack/(s.aging*60):Infinity,wrap:Math.min(c.wrap*s.wrap*ratio(l,'wrap'),(+A.bund>0&&D.bundSpd>0)?A.bund*D.bundSpd:Infinity),pack:L.packOff?0:c.pack*s.pack*ratio(l,'pack'),Heff,cookPer,mixPer};
 }
 const B20=()=>{const x=D.skus.find(y=>+y.g===20)||D.skus[0];return batchPcs(x)};
 const mT=k=>(+D.manual[k].tb||0)*B20(),mS=()=>(+D.manual.stokB||0)*B20();
@@ -554,7 +554,7 @@ function onEdit(e){
  if(p==='actDate'||p==='actShift'){loadPlan();loadStart();loadAct();buildAll()}
  else if(p==='areaSel'){buildStart();buildAct();applyRole()}
  else if(p==='jk'||p==='ji'){if(p==='jk'){D.H=Math.round(D.jk*60);const h=$('[data-p=H]');if(h)h.value=D.H}planInfo()}
- else if(p.startsWith('st0.')){if(/^st0\.\d\.enc\.[wr]$/.test(p)){const v=SV(+p.split('.')[1],'enc');v.mesin=(+v.w||0)+(+v.r||0)}needInfo();renderMP()}
+ else if(p.startsWith('st0.')){if(/^st0\.\d\.enc\.[wr]$/.test(p)){const v=SV(+p.split('.')[1],'enc');v.mesin=(+v.w||0)+(+v.r||0)}if(/^st0\.\d\.wrap\.[wr]$/.test(p)){const v=SV(+p.split('.')[1],'wrap');v.mesin=+v.w||0}needInfo();renderMP()}
  else if(p.startsWith('manH.')||p.startsWith('mplan.')){renderMP()}
  else if(p.endsWith('.sku')&&p.startsWith('lines.')){fillSkuOptions();planInfo()}
  else if(p.endsWith('.tgtCtn'))planInfo();
@@ -592,13 +592,16 @@ function buildStatic(){
  <p class="mut">Cooker, wrapping, dan packing dalam batch. Mixer dan encrusting dalam paket. Oven dalam paket (stok oven dan aging dalam trolley). Konversi pcs, kg, dan karton tampil kecil di bawah angka utama.</p>
  <h2 style="margin-top:12px">Kecepatan encrusting per mesin (pcs/mnt)</h2>
  <div class="row"><label class="f"><span>Wheilong</span>${NI('encSpd.w',D.encSpd.w,'min="0"')}</label><label class="f"><span>Rheon</span>${NI('encSpd.r',D.encSpd.r,'min="0"')}</label></div>
+ <h2 style="margin-top:12px">Wrapping: flowrap lalu bundle (berurutan)</h2>
+ <div class="row"><label class="f"><span>Kecepatan bundle per mesin (pcs/mnt)</span>${NI('bundSpd',D.bundSpd,'min="0"')}</label></div>
+ <p class="mut">Kecepatan flowrap per mesin ada di tabel varian (kolom wrapping). Kapasitas wrapping = yang terkecil antara flowrap dan bundle. Isi jumlah bundle 0 jika bundle tidak dipakai.</p>
  <h2 style="margin-top:12px">Cooker &amp; mixer (pool bersama kedua line)</h2>
  <div class="tw"><table class="lt"><thead><tr><th>Mesin</th><th>Jumlah<br>tersedia</th><th>Ukuran batch<br>(kg)</th><th>Waktu siklus<br>(menit)</th><th>Hasil aktual<br>vs BOM (%)</th></tr></thead><tbody>
  ${['cooker','mixer'].map(k=>`<tr><td>${LB[k]}</td><td>${NI(`pool.${k}.n`,D.pool[k].n,'min="0"')}</td><td>${NI(`pool.${k}.batch`,D.pool[k].batch,'min="0"')}</td><td>${NI(`pool.${k}.cycle`,D.pool[k].cycle,'min="1"')}</td><td>${NI(`pool.${k}.yield`,D.pool[k].yield,'min="1" max="100"')}</td></tr>`).join('')}
  </tbody></table></div>
  <h2 style="margin-top:12px">Mesin tersedia per line</h2>
- <div class="tw"><table class="lt"><thead><tr><th>Line</th><th>Encrusting<br>Wheilong</th><th>Encrusting<br>Rheon</th><th>Oven</th><th>Wrapping</th><th>Packing</th><th>Kapasitas rak aging<br>(trolley)</th></tr></thead><tbody>
- ${[0,1].map(l=>`<tr><td>Line ${l+1}</td>${['encW','encR','oven','wrap','pack','rack'].map(k=>k==='rack'?`<td>${NI(`avail.${l}.rackT`,Math.round(D.avail[l].rack/TRL()*100)/100,'min="0" step="1"')}</td>`:`<td>${NI(`avail.${l}.${k}`,D.avail[l][k],'min="0"')}</td>`).join('')}</tr>`).join('')}
+ <div class="tw"><table class="lt"><thead><tr><th>Line</th><th>Encrusting<br>Wheilong</th><th>Encrusting<br>Rheon</th><th>Oven</th><th>Wrapping<br>Flowrap</th><th>Wrapping<br>Bundle</th><th>Packing</th><th>Kapasitas rak aging<br>(trolley)</th></tr></thead><tbody>
+ ${[0,1].map(l=>`<tr><td>Line ${l+1}</td>${['encW','encR','oven','wrap','bund','pack','rack'].map(k=>k==='rack'?`<td>${NI(`avail.${l}.rackT`,Math.round(D.avail[l].rack/TRL()*100)/100,'min="0" step="1"')}</td>`:`<td>${NI(`avail.${l}.${k}`,D.avail[l][k],'min="0"')}</td>`).join('')}</tr>`).join('')}
  </tbody></table></div>
  <h2 style="margin-top:12px">Kebutuhan orang (hasil time &amp; motion study)</h2>
  <div class="tw"><table class="lt"><thead><tr><th>Proses</th><th>Posisi hanya L<br>per mesin</th><th>Posisi L atau P<br>per mesin</th><th>Crew tetap hanya L<br>per line</th><th>Crew tetap L atau P<br>per line</th></tr></thead><tbody>
@@ -636,7 +639,7 @@ function buildStart(){
  const A=editArea(),el=$('#startIn');
  if(!A){el.innerHTML='<p class="mut" style="margin:0">Area Anda belum ditentukan admin, jadi bagian ini belum bisa diisi.</p>';return}
  const dis=canEdit()?'':' disabled';
- el.innerHTML=`<p class="mut" style="margin:0 0 8px">Area: <b>${LB[A]}</b></p>`+[0,1].map(l=>{const v=SV(l,A);return `<div class="row" style="margin-bottom:6px"><b style="min-width:60px">Line ${l+1}</b>${A==='enc'?`<label class="f"><span>Wheilong jalan (100/mnt)</span>${NI(`st0.${l}.enc.w`,v.w,'min="0" step="1" style="width:76px"'+dis)}</label><label class="f"><span>Rheon jalan (60/mnt)</span>${NI(`st0.${l}.enc.r`,v.r,'min="0" step="1" style="width:76px"'+dis)}</label>`:`<label class="f"><span>Mesin jalan</span>${NI(`st0.${l}.${A}.mesin`,v.mesin,'min="0" step="1" style="width:76px"'+dis)}</label>`}<label class="f"><span>Hadir L</span>${NI(`st0.${l}.${A}.l`,v.l,'min="0" step="1" style="width:76px"'+dis)}</label><label class="f"><span>Hadir P</span>${NI(`st0.${l}.${A}.p`,v.p,'min="0" step="1" style="width:76px"'+dis)}</label><span class="mut" data-need="${l}"></span>${A==='mixer'?`<label class="f"><span>Stok SF pasta awal (batch)</span>${NI(`act.${l}.stk.pa`,STK(l).pa,'min="0" step="0.25"'+dis)}</label>`:A==='oven'?`<label class="f"><span>Stok oven dan aging awal (trolley)</span>${NI(`act.${l}.stk.ga`,STK(l).ga,'min="0" step="1"'+dis)}</label>`:''}</div>`}).join('')
+ el.innerHTML=`<p class="mut" style="margin:0 0 8px">Area: <b>${LB[A]}</b></p>`+[0,1].map(l=>{const v=SV(l,A);return `<div class="row" style="margin-bottom:6px"><b style="min-width:60px">Line ${l+1}</b>${A==='wrap'?`<label class="f"><span>Flowrap jalan</span>${NI(`st0.${l}.wrap.w`,v.w,'min="0" step="1" style="width:76px"'+dis)}</label><label class="f"><span>Bundle jalan</span>${NI(`st0.${l}.wrap.r`,v.r,'min="0" step="1" style="width:76px"'+dis)}</label>`:A==='enc'?`<label class="f"><span>Wheilong jalan (100/mnt)</span>${NI(`st0.${l}.enc.w`,v.w,'min="0" step="1" style="width:76px"'+dis)}</label><label class="f"><span>Rheon jalan (60/mnt)</span>${NI(`st0.${l}.enc.r`,v.r,'min="0" step="1" style="width:76px"'+dis)}</label>`:`<label class="f"><span>Mesin jalan</span>${NI(`st0.${l}.${A}.mesin`,v.mesin,'min="0" step="1" style="width:76px"'+dis)}</label>`}<label class="f"><span>Hadir L</span>${NI(`st0.${l}.${A}.l`,v.l,'min="0" step="1" style="width:76px"'+dis)}</label><label class="f"><span>Hadir P</span>${NI(`st0.${l}.${A}.p`,v.p,'min="0" step="1" style="width:76px"'+dis)}</label><span class="mut" data-need="${l}"></span>${A==='mixer'?`<label class="f"><span>Stok SF pasta awal (batch)</span>${NI(`act.${l}.stk.pa`,STK(l).pa,'min="0" step="0.25"'+dis)}</label>`:A==='oven'?`<label class="f"><span>Stok oven dan aging awal (trolley)</span>${NI(`act.${l}.stk.ga`,STK(l).ga,'min="0" step="1"'+dis)}</label>`:''}</div>`}).join('')
   +(A==='pack'?`<div class="box" style="margin-top:8px"><b>Orang di stasiun manual</b> <span class="mut">hadir hari ini</span><div class="row" style="margin-top:6px">`+MAN.map(k=>`<label class="f"><span>${LB[k]} (kebutuhan ${D.mplan[k].mp||0})</span>${NI(`manH.${k}`,D.manH[k]||0,'min="0" step="1"'+dis)}</label>`).join('')+`</div></div>`:'');
  needInfo();
 }
@@ -645,7 +648,7 @@ function buildAct(){
  const A=editArea(),el=$('#actIn');
  if(!A){el.innerHTML='<p class="mut" style="margin:0">Area Anda belum ditentukan admin, jadi bagian ini belum bisa diisi.</p>';return}
  const dis=canEdit()?'':' disabled';
- if(A==='wrap'){el.innerHTML='<p class="mut" style="margin:0">Wrapping tidak perlu mengisi output. Isi absensi dan jumlah mesin jalan di Awal shift. Output produk jadi dihitung dari packing.</p>';return}
+ if(A==='wrap'){el.innerHTML='<p class="mut" style="margin:0">Wrapping tidak perlu mengisi output. Isi absensi serta jumlah flowrap dan bundle yang jalan di Awal shift. Output produk jadi dihitung dari packing.</p>';return}
  const cell=l=>{const a=ACT(l,A),cv=`<small class="mut qc" data-qc="${l}.${A}">${actConv(l,A)}</small>`;
   const q=`<div class="qrow">${NI(`act.${l}.${A}.q`,a.q||0,'min="0" step="0.1" style="width:76px"'+dis)}<b class="qu">${UN[A]}</b></div>`;
   const qb=DUAL(A)?`<div class="qrow">${NI(`act.${l}.${A}.qb`,a.qb||0,'min="0" step="1" style="width:76px"'+dis)}<b class="qu">batch</b></div>`:'';
@@ -673,7 +676,7 @@ function loadPlan(){
  MAN.forEach(k=>{D.mplan[k].mp=pm&&pm[k]?+pm[k].mp||0:0;if(pm&&pm[k])D.manual[k].tb=+pm[k].tb||0});
  D.H=Math.round(D.jk*60);const h=$('[data-p=H]');if(h)h.value=D.H;
 }
-function loadStart(){[0,1].forEach(l=>AST.forEach(s=>{const r=saRow(l,s),v=SV(l,s);v.l=r?+r.hadir_l||0:0;v.p=r?+r.hadir_p||0:0;v.mesin=r?+r.mesin||0:0;if(s==='enc'){const e=r&&r.extra&&r.extra.enc;v.w=e?+e.w||0:(r?+r.mesin||0:0);v.r=e?+e.r||0:0}}));
+function loadStart(){[0,1].forEach(l=>AST.forEach(s=>{const r=saRow(l,s),v=SV(l,s);v.l=r?+r.hadir_l||0:0;v.p=r?+r.hadir_p||0:0;v.mesin=r?+r.mesin||0:0;if(s==='enc'){const e=r&&r.extra&&r.extra.enc;v.w=e?+e.w||0:(r?+r.mesin||0:0);v.r=e?+e.r||0:0}if(s==='wrap'){const e=r&&r.extra&&r.extra.wrap;v.w=e?+e.f||0:(r?+r.mesin||0:0);v.r=e?+e.b||0:0}}));
  const pk=saRow(0,'pack'),mh=pk&&pk.extra&&pk.extra.man||{};MAN.forEach(k=>{D.manH[k]=+mh[k]||0})}
 function loadAct(){
  [0,1].forEach(l=>{
@@ -741,7 +744,7 @@ async function savePlan(){
 async function saveStart(){
  const msg=$('#startMsg'),A=editArea();if(!guard(msg))return;
  if(!A||!canEdit()){msg.textContent='Area Anda belum ditentukan admin.';return}
- const rows=[0,1].map(l=>{const v=SV(l,A),K=STK(l);const ex=A==='mixer'?{sa:{pa:+K.pa||0}}:A==='oven'?{sa:{ga:+K.ga||0}}:A==='enc'?{enc:{w:+v.w||0,r:+v.r||0}}:A==='pack'&&l===0?{man:Object.fromEntries(MAN.map(k=>[k,+D.manH[k]||0]))}:{};return {work_date:D.actDate,shift:+D.actShift,line:l+1,area:A,hadir_l:v.l||0,hadir_p:v.p||0,mesin:A==='enc'?((+v.w||0)+(+v.r||0)):(v.mesin||0),extra:ex,updated_at:new Date().toISOString()}});
+ const rows=[0,1].map(l=>{const v=SV(l,A),K=STK(l);const ex=A==='mixer'?{sa:{pa:+K.pa||0}}:A==='oven'?{sa:{ga:+K.ga||0}}:A==='enc'?{enc:{w:+v.w||0,r:+v.r||0}}:A==='wrap'?{wrap:{f:+v.w||0,b:+v.r||0}}:A==='pack'&&l===0?{man:Object.fromEntries(MAN.map(k=>[k,+D.manH[k]||0]))}:{};return {work_date:D.actDate,shift:+D.actShift,line:l+1,area:A,hadir_l:v.l||0,hadir_p:v.p||0,mesin:A==='enc'?((+v.w||0)+(+v.r||0)):A==='wrap'?(+v.w||0):(v.mesin||0),extra:ex,updated_at:new Date().toISOString()}});
  const {error}=await SB.from('shift_area').upsert(rows,{onConflict:'work_date,shift,line,area'});
  if(error){msg.textContent='Gagal menyimpan: '+error.message;return}
  await loadHist();$('#startMsg').textContent=`Awal shift ${LB[A]} tersimpan (${D.actDate}, shift ${D.actShift}).`;
@@ -801,11 +804,11 @@ document.addEventListener('click',async e=>{
 });
 async function saveMaster(){
  const msg=$('#masterMsg');
- const data={skus:D.skus,pool:D.pool,avail:D.avail,encSpd:D.encSpd,mp:D.mp,pak:D.pak,trolley:D.trolley};
+ const data={skus:D.skus,pool:D.pool,avail:D.avail,encSpd:D.encSpd,bundSpd:D.bundSpd,mp:D.mp,pak:D.pak,trolley:D.trolley};
  const {error}=await SB.from('app_settings').upsert({id:1,data,updated_at:new Date().toISOString()});
  msg.textContent=error?'Gagal menyimpan: '+error.message:'Data master tersimpan.';
 }
-function applyMaster(m){if(!m)return;['skus','pool','avail','encSpd','mp','pak','trolley'].forEach(k=>{if(m[k]!==undefined)D[k]=m[k]})}
+function applyMaster(m){if(!m)return;['skus','pool','avail','encSpd','bundSpd','mp','pak','trolley'].forEach(k=>{if(m[k]!==undefined)D[k]=m[k]})}
 async function loadUsers(){
  const {data,error}=await SB.from('profiles').select('id,email,role,approved,area,nik,nama,rejected,created_at').order('created_at');
  const el=$('#userList');if(error){el.textContent='Gagal memuat pengguna: '+error.message;return}
@@ -989,7 +992,7 @@ function render(C,M,ev,N,plan,reasons,warn){
   const x=ev.Ls[l],s=SK(l);
   if(!L.on){h+=`<div class="panel"><h2>Line ${l+1}: tidak aktif</h2></div>`;return}
   const mx=Math.max(...['cooker','mixer','enc','oven','wrap','pack'].map(k=>isFinite(x.stage[k])?x.stage[k]:0),1);
-  const rows=[['cooker',`${C[l].cooker} <span class="mut">(pool ${C.reduce((a,c)=>a+c.cooker,0)}/${D.pool.cooker.n})</span>`],['mixer',`${C[l].mixer} <span class="mut">(pool ${C.reduce((a,c)=>a+c.mixer,0)}/${D.pool.mixer.n})</span>`],['enc',`${C[l].enc}/${D.avail[l].encW+D.avail[l].encR}`],['oven',`${C[l].oven}/${D.avail[l].oven}`],['aging','rak'],['wrap',`${C[l].wrap}/${D.avail[l].wrap}`],['pack',L.packOff?'mati':`${C[l].pack}/${D.avail[l].pack}`]];
+  const rows=[['cooker',`${C[l].cooker} <span class="mut">(pool ${C.reduce((a,c)=>a+c.cooker,0)}/${D.pool.cooker.n})</span>`],['mixer',`${C[l].mixer} <span class="mut">(pool ${C.reduce((a,c)=>a+c.mixer,0)}/${D.pool.mixer.n})</span>`],['enc',`${C[l].enc}/${D.avail[l].encW+D.avail[l].encR}`],['oven',`${C[l].oven}/${D.avail[l].oven}`],['aging','rak'],['wrap',`${C[l].wrap}/${D.avail[l].wrap} <span class="mut">(bundle ${D.avail[l].bund||0})</span>`],['pack',L.packOff?'mati':`${C[l].pack}/${D.avail[l].pack}`]];
   const sfK=Math.max(0,x.outPcs*s.pasta/1000-L.sfKg),pas=x.outPcs*s.pastry/1000;
   h+=`<div class="panel"><div class="row" style="margin-bottom:6px"><h2 style="margin:0">Line ${l+1}: ${esc(s.n)}</h2><span class="pill p-bn">Bottleneck: ${LB[x.bn]||'-'} (${fmt(x.mn,1)} pcs/mnt)</span><span class="mut">${fmt(x.T,1)} pcs/mnt × ${fmt(x.caps.Heff)} menit = <b>${fmt(x.outPcs)} pcs</b> (packing ${fmt(x.packOut*x.caps.Heff)}, manual ${fmt(x.share*x.caps.Heff)})</span></div>
   <div class="tw"><table class="lt"><thead><tr><th>Tahap</th><th>Mesin jalan</th><th>Kapasitas<br>per shift</th><th class="l" style="min-width:90px"></th><th>Status</th></tr></thead><tbody>
@@ -1027,6 +1030,7 @@ function boot(){
  if(d&&d.skus&&d.hadir&&d.lines)D=Object.assign(defaults(),d);
  applyMaster(MASTER);
  if(D.avail.some(v=>v.encW===undefined)||!D.encSpd){const f=defaults();D.avail=f.avail;D.encSpd=f.encSpd}
+ D.avail.forEach(v=>{if(v.bund===undefined)v.bund=v.wrap});if(!(D.bundSpd>=0))D.bundSpd=100;
  buildStatic();recalc();
 }
 start();
