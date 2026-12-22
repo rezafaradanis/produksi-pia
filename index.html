@@ -560,6 +560,8 @@ function onEdit(e){
  if(/^avail\.\d\.rackT$/.test(p))D.avail[+p.split('.')[1]].rack=Math.round(v*TRL());else setP(D,p,v);
  if(p==='actDate'||p==='actShift'){loadPlan();loadStart();loadAct();buildAll()}
  else if(p==='areaSel'){buildStart();buildAct();applyRole()}
+ else if(p==='shiftType'){D.jk=v==='long'?10:7;D.ji=v==='long'?2:1;D.H=Math.round(D.jk*60);const h=$('[data-p=H]');if(h)h.value=D.H;planInfo()}
+ else if(/^manual\.\w+\.ctn$/.test(p)){const k=p.split('.')[1];D.manual[k].tb=(+D.manual[k].ctn||0)*CTN/B20()}
  else if(p==='jk'||p==='ji'){if(p==='jk'){D.H=Math.round(D.jk*60);const h=$('[data-p=H]');if(h)h.value=D.H}planInfo()}
  else if(p.startsWith('st0.')){if(/^st0\.\d\.enc\.[wr]$/.test(p)){const v=SV(+p.split('.')[1],'enc');v.mesin=(+v.w||0)+(+v.r||0)}if(/^st0\.\d\.wrap\.[wr]$/.test(p)){const v=SV(+p.split('.')[1],'wrap');v.mesin=+v.w||0}needInfo();renderMP()}
  else if(p.startsWith('manH.')||p.startsWith('mplan.')||p.startsWith('mpArea.')){renderMP();needInfo()}
@@ -627,9 +629,9 @@ let _tt;function toast(t,bad){let e=document.getElementById('toast');if(!e){e=do
 function SV(l,s){const x=D.st0||(D.st0=[{},{}]),o=x[l]||(x[l]={});return o[s]||(o[s]={l:0,p:0,mesin:0,w:0,r:0})}
 function needOf(s,mesin){const m=D.mp[s]||{lo:0,la:0,fo:0,fa:0};let o=m.lo*mesin+m.fo,a=m.la*mesin+m.fa;if(s==='oven'&&D.mp.aging){const g=D.mp.aging;o+=g.lo*mesin+g.fo;a+=g.la*mesin+g.fa}return {o:Math.ceil(o-1e-9),a:Math.ceil(a-1e-9)}}
 function planInfo(){
- const has=PLAN.some(x=>x.work_date===D.actDate),pm=$('#planMin');
- if(pm)pm.textContent=`${fmt(D.H)} menit efektif per shift`+(has?'':' · belum ada rencana tersimpan untuk tanggal ini');
- [0,1].forEach(l=>{const e=$('#planShift'+l);if(e)e.textContent=`≈ ${fmt((D.lines[l].tgtCtn||0)/3)} karton per shift`});
+ const has=!!planRow(D.actDate,D.actShift,1),pm=$('#planMin');
+ if(pm)pm.textContent=`${fmt(D.H)} menit efektif`+(has?'':' · belum ada rencana tersimpan untuk shift ini');
+ [0,1].forEach(l=>{const e=$('#planShift'+l);if(e)e.textContent=''});
 }
 const dl=d=>{try{return new Date(d+'T00:00:00').toLocaleDateString('id-ID',{weekday:'long',day:'numeric',month:'long',year:'numeric'})}catch(e){return d}};
 function setDate(off){const d=new Date();d.setDate(d.getDate()+off);const z=n=>String(n).padStart(2,'0');D.actDate=d.getFullYear()+'-'+z(d.getMonth()+1)+'-'+z(d.getDate());loadPlan();loadStart();loadAct();buildAll();clearTimeout(timer);timer=setTimeout(recalc,0)}
@@ -637,10 +639,10 @@ document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest
 function buildPlan(){
  const dis=isAdmin()?'':' disabled';
  document.body.classList.toggle('isleader',!isAdmin());
- $('#planSum').innerHTML=isAdmin()?'':'<b>Rencana '+dl(D.actDate)+'</b> · '+D.jk+' jam kerja'+[0,1].map(l=>`<div>Line ${l+1}: ${esc(SK(l).n)}, target ${fmt(D.lines[l].tgtCtn||0)} karton</div>`).join('')+'<div>Kebutuhan orang: '+AST.map(k=>`${k==='oven'?'Oven dan aging':LB[k]} ${D.mpArea[k]||'otomatis'}`).join(', ')+'</div><div>Manual: '+MAN.map(k=>`${LB[k]} ${fmt(D.manual[k].tb,2)} batch / ${D.mplan[k].mp||0} orang`).join(', ')+'</div>';
- $('#planIn').innerHTML=`<div class="row"><label class="f"><span>Tanggal rencana</span><input type="date" data-p="actDate" value="${D.actDate}"></label><button type="button" class="btn" data-setdate="0">Hari ini</button><button type="button" class="btn" data-setdate="1">Besok</button><span class="mut">${dl(D.actDate)}</span></div><div class="row" style="margin-top:8px"><label class="f"><span>Jam kerja</span>${NI('jk',D.jk,'min="1" max="24" step="0.5" style="width:76px"'+dis)}</label><label class="f"><span>Jam istirahat</span>${NI('ji',D.ji,'min="0" max="12" step="0.5" style="width:76px"'+dis)}</label><span class="mut" id="planMin"></span></div>`+[0,1].map(l=>`<div class="row" style="margin-top:8px"><b style="min-width:60px">Line ${l+1}</b><label class="f"><span>Varian dan gramasi</span><select class="skuSel" data-l="${l}" data-p="lines.${l}.sku" data-n="1"${dis}></select></label><label class="f"><span>Target hari (karton)</span>${NI(`lines.${l}.tgtCtn`,D.lines[l].tgtCtn||0,'min="0" step="100" style="width:96px"'+dis)}</label><span class="mut" id="planShift${l}"></span></div>`).join('');
- $('#planIn').innerHTML+=`<div class="box" style="margin-top:10px"><b>Stasiun manual</b> <span class="mut">(bucket, pouch, pcsan; hasil diinput leader packing)</span><div class="row" style="margin-top:6px">`+MAN.map(k=>`<div class="box" style="flex:1;min-width:190px"><b>${LB[k]}</b><label class="f"><span>Target (batch/shift)</span>${NI(`manual.${k}.tb`,D.manual[k].tb,'min="0" step="0.01"'+dis)}</label><label class="f"><span>Kebutuhan orang</span>${NI(`mplan.${k}.mp`,D.mplan[k].mp,'min="0" step="1"'+dis)}</label></div>`).join('')+`</div></div>`;
- $('#planIn').innerHTML+=`<div class="box" style="margin-top:10px"><b>Kebutuhan man power per area</b> <span class="mut">(orang, untuk kedua line. Kosongkan untuk dihitung otomatis)</span><div class="row" style="margin-top:6px">`+AST.map(k=>`<label class="f"><span>${k==='oven'?'Oven dan aging':LB[k]}</span>${NI(`mpArea.${k}`,D.mpArea[k]||0,'min="0" step="1" style="width:76px"'+dis)}</label>`).join('')+`</div></div>`;
+ $('#planSum').innerHTML=isAdmin()?'':'<b>Rencana '+dl(D.actDate)+' · shift '+D.actShift+'</b> · '+(D.jk>=10?'Longshift ':'Normal ')+D.jk+' jam kerja'+[0,1].map(l=>`<div>Line ${l+1}: ${esc(SK(l).n)}, target ${fmt(D.lines[l].tgtCtn||0)} karton</div>`).join('')+'<div>Kebutuhan orang: '+AST.map(k=>`${k==='oven'?'Oven dan aging':LB[k]} ${D.mpArea[k]||'otomatis'}`).join(', ')+'</div><div>Manual: '+MAN.map(k=>`${LB[k]} ${fmt(D.manual[k].ctn||0)} karton / ${D.mplan[k].mp||0} orang`).join(', ')+'</div>';
+ $('#planIn').innerHTML=`<div class="row"><label class="f"><span>Tanggal rencana</span><input type="date" data-p="actDate" value="${D.actDate}"></label><button type="button" class="btn" data-setdate="0">Hari ini</button><button type="button" class="btn" data-setdate="1">Besok</button><label class="f"><span>Shift</span><select data-p="actShift" data-n="1">${[1,2,3].map(n=>`<option value="${n}"${+D.actShift===n?' selected':''}>Shift ${n}</option>`).join('')}</select></label><span class="mut">${dl(D.actDate)}</span></div><div class="row" style="margin-top:8px"><label class="f"><span>Waktu efektif</span><select data-p="shiftType"${dis}><option value="normal"${D.shiftType!=='long'?' selected':''}>Normal (7 jam kerja + 1 jam istirahat)</option><option value="long"${D.shiftType==='long'?' selected':''}>Longshift (10 jam kerja + 2 jam istirahat)</option></select></label><span class="mut" id="planMin"></span></div>`+[0,1].map(l=>`<div class="row" style="margin-top:8px"><b style="min-width:60px">Line ${l+1}</b><label class="f"><span>Varian dan gramasi</span><select class="skuSel" data-l="${l}" data-p="lines.${l}.sku" data-n="1"${dis}></select></label><label class="f"><span>Target shift ini (karton)</span>${NI(`lines.${l}.tgtCtn`,D.lines[l].tgtCtn||0,'min="0" step="100" style="width:96px"'+dis)}</label><span class="mut" id="planShift${l}"></span></div>`).join('');
+ $('#planIn').innerHTML+=`<div class="box" style="margin-top:10px"><b>Stasiun manual</b> <span class="mut">(bucket, pouch, pcsan: admin hanya isi target karton dan kebutuhan orang; hasil diinput leader packing)</span><div class="row" style="margin-top:6px">`+MAN.map(k=>`<div class="box" style="flex:1;min-width:190px"><b>${LB[k]}</b><label class="f"><span>Target (karton/shift)</span>${NI(`manual.${k}.ctn`,D.manual[k].ctn||0,'min="0" step="10"'+dis)}</label><label class="f"><span>Kebutuhan orang</span>${NI(`mplan.${k}.mp`,D.mplan[k].mp,'min="0" step="1"'+dis)}</label></div>`).join('')+`</div></div>`;
+ $('#planIn').innerHTML+=`<div class="box" style="margin-top:10px"><b>Kebutuhan man power per area</b> <span class="mut">(orang per shift, untuk kedua line. Kosongkan untuk dihitung otomatis)</span>${D.mpHist?`<div class="mut" style="margin:4px 0">Terisi otomatis dari histori terakhir (${D.mpHist}). Ubah bila ada perubahan, lalu simpan.</div>`:''}<div class="row" style="margin-top:6px">`+AST.map(k=>`<label class="f"><span>${k==='oven'?'Oven dan aging':LB[k]}</span>${NI(`mpArea.${k}`,D.mpArea[k]||0,'min="0" step="1" style="width:76px"'+dis)}</label>`).join('')+`</div></div>`;
  fillSkuOptions();planInfo();
 }
 function needInfo(){const A=editArea();if(!A)return;document.querySelectorAll('[data-need]').forEach(e=>{const l=+e.dataset.need,v=SV(l,A),n=needOf(A,v.mesin||0),adm=+D.mpArea[A]||0;e.textContent=adm>0?`Kebutuhan ${adm} orang (rencana admin, kedua line) · hadir ${[0,1].reduce((t,x)=>t+(SV(x,A).l||0)+(SV(x,A).p||0),0)}`:`Kebutuhan ${n.o} L + ${n.a} L atau P · hadir ${(v.l||0)+(v.p||0)}`})}
@@ -677,14 +679,27 @@ function applyRole(){
 }
 function buildAll(){buildPlan();buildStart();buildAct();applyRole();renderMP()}
 const saRow=(l,s)=>SA.find(e=>e.work_date===D.actDate&&+e.shift===+D.actShift&&+e.line===l+1&&e.area===s);
+const planRow=(d,sh,l)=>PLAN.find(x=>x.work_date===d&&+(x.shift||1)===+sh&&+x.line===l);
+function histManual(d,sh){
+ const c=PLAN.filter(x=>+x.line===1&&x.manual&&!(x.work_date===d&&+(x.shift||1)===+sh));
+ const key=x=>x.work_date+'|'+(+x.shift||1);
+ const same=c.filter(x=>x.work_date<d&&+(x.shift||1)===+sh).sort((u,v)=>v.work_date<u.work_date?-1:1)[0];
+ if(same)return same;
+ return c.filter(x=>x.work_date<=d).sort((u,v)=>key(v)<key(u)?-1:1)[0]||c.sort((u,v)=>key(v)<key(u)?-1:1)[0]||null}
+function planData(d,sh){
+ const own=planRow(d,sh,1),h=own&&own.manual?null:histManual(d,sh),pm=(own&&own.manual)||(h&&h.manual)||null;
+ const mpv=k=>(pm&&pm[k]?+pm[k].mp:0)||(k==='bucket'?15:0);
+ return {own:!!own,hist:h,pm,tg:[1,2].map(l=>{const r=planRow(d,sh,l);return r?+r.tgt_ctn||0:0}),
+  area:s=>pm&&pm.area?+pm.area[s]||0:0,mp:mpv,jk:own?+own.jam_kerja:null,ji:own?+own.jam_istirahat:null}}
 function loadPlan(){
  let any=false;
- [1,2].forEach(l=>{const p=PLAN.find(x=>x.work_date===D.actDate&&+x.line===l),L=D.lines[l-1];
+ [1,2].forEach(l=>{const p=planRow(D.actDate,D.actShift,l),L=D.lines[l-1];
   if(p){any=true;const i=D.skus.findIndex(s=>s.n===p.sku);if(i>=0)L.sku=i;L.tgtCtn=+p.tgt_ctn;D.jk=+p.jam_kerja;D.ji=+p.jam_istirahat}else L.tgtCtn=0});
  if(!any){D.jk=7;D.ji=1}
- const p1=PLAN.find(x=>x.work_date===D.actDate&&+x.line===1),pm=p1&&p1.manual;
- MAN.forEach(k=>{D.mplan[k].mp=(pm&&pm[k]?+pm[k].mp:0)||(k==='bucket'?15:0);if(pm&&pm[k])D.manual[k].tb=+pm[k].tb||0});
- AST.forEach(k=>{D.mpArea[k]=pm&&pm.area?+pm.area[k]||0:0});
+ D.shiftType=D.jk>=10?'long':'normal';
+ const P=planData(D.actDate,D.actShift),own=P.own?P.pm:null;D.mpHist=P.hist?(P.hist.work_date+' shift '+(P.hist.shift||1)):'';
+ MAN.forEach(k=>{D.mplan[k].mp=P.mp(k);const c=own&&own[k]?(own[k].ctn!=null?+own[k].ctn:(+own[k].tb||0)*B20()/CTN):0;D.manual[k].ctn=Math.round(c*100)/100;D.manual[k].tb=own&&own[k]?(+own[k].tb||0):0});
+ AST.forEach(k=>{D.mpArea[k]=P.area(k)});
  D.H=Math.round(D.jk*60);const h=$('[data-p=H]');if(h)h.value=D.H;
 }
 function loadStart(){[0,1].forEach(l=>AST.forEach(s=>{const r=saRow(l,s),v=SV(l,s);v.l=r?+r.hadir_l||0:0;v.p=r?+r.hadir_p||0:0;v.mesin=r?+r.mesin||0:0;if(s==='enc'){const e=r&&r.extra&&r.extra.enc;v.w=e?+e.w||0:(r?+r.mesin||0:0);v.r=e?+e.r||0:0}if(s==='wrap'){const e=r&&r.extra&&r.extra.wrap;v.w=e?+e.f||0:(r?+r.mesin||0:0);v.r=e?+e.b||0:0}}));
@@ -703,12 +718,9 @@ function loadAct(){
  });
  const pk=saRow(0,'pack'),mo=pk&&pk.res&&pk.res.man||{};MAN.forEach(k=>{D.manO[k]=+mo[k]||0});
 }
-function realCtx(){const d=D.actDate,sh=D.realShift==='all'?'all':String(D.actShift),cur=true;
- const p1=PLAN.find(x=>x.work_date===d&&+x.line===1),pm=p1&&p1.manual;
- const tg=[1,2].map(l=>{if(cur)return +D.lines[l-1].tgtCtn||0;const p=PLAN.find(x=>x.work_date===d&&+x.line===l);return p?+p.tgt_ctn||0:0});
- const ar=s=>cur?(+D.mpArea[s]||0):(pm&&pm.area?+pm.area[s]||0:0);
- const mp=k=>cur?(+D.mplan[k].mp||0):((pm&&pm[k]?+pm[k].mp:0)||(k==='bucket'?15:0));
- return {d,sh,tg,ar,mp,shifts:sh==='all'?[1,2,3]:[+sh]}}
+function realCtx(){const d=D.actDate,sh=D.realShift==='all'?'all':String(D.actShift),shifts=sh==='all'?[1,2,3]:[+sh];
+ const P=n=>n===+D.actShift?{tg:[0,1].map(l=>+D.lines[l].tgtCtn||0),area:s=>+D.mpArea[s]||0,mp:k=>+D.mplan[k].mp||0}:planData(d,n);
+ return {d,sh,shifts,tgS:n=>P(n).tg,ar:(s,n)=>P(n).area(s),mp:(k,n)=>P(n).mp(k)}}
 function mpTot(){
  const X=realCtx();let need=0,have=0,nf=0,nt=0;
  X.shifts.forEach(sh=>{
@@ -717,16 +729,16 @@ function mpTot(){
   AST.forEach(s=>{t1++;const per=[0,1].map(l=>R(l,s));
    if(!per.some(r=>r&&(r.hadir_l!=null||r.mesin!=null)))return;f1++;any=true;
    let n=0,h=0;per.forEach(r=>{const m=r?+r.mesin||0:0,x=needOf(s,m);n+=x.o+x.a;h+=r?(+r.hadir_l||0)+(+r.hadir_p||0):0});
-   const adm=X.ar(s);n1+=adm>0?adm:n;h1+=h});
+   const adm=X.ar(s,sh);n1+=adm>0?adm:n;h1+=h});
   t1++;const pk=R(0,'pack'),mh=pk&&pk.extra&&pk.extra.man;
-  if(mh){f1++;any=true;n1+=MAN.reduce((a,k)=>a+X.mp(k),0);h1+=MAN.reduce((a,k)=>a+(+mh[k]||0),0)}
+  if(mh){f1++;any=true;n1+=MAN.reduce((a,k)=>a+X.mp(k,sh),0);h1+=MAN.reduce((a,k)=>a+(+mh[k]||0),0)}
   if(any){need+=n1;have+=h1;nf+=f1;nt+=t1}});
  return {need,have,nf,nt}}
 function mpTotCur(){const b=D.realShift;D.realShift=String(D.actShift);try{return mpTot()}finally{D.realShift=b}}
 function outReal(){
  const X=realCtx();
  const L=[0,1].map(l=>{const rows=SA.filter(e=>e.work_date===X.d&&+e.line===l+1&&e.area==='pack'&&e.res&&e.res.out>0&&X.shifts.includes(+e.shift));
-  const tg=X.sh==='all'?X.tg[l]:X.tg[l]/3;
+  const tg=X.shifts.reduce((t,n)=>t+(X.tgS(n)[l]||0),0);
   return {l,tg,act:rows.reduce((t,e)=>t+e.res.out,0)/CTN,sh:new Set(rows.map(e=>+e.shift)).size}});
  return {L,tg:L.reduce((t,x)=>t+x.tg,0),act:L.reduce((t,x)=>t+x.act,0)}}
 function renderReal(){
@@ -768,7 +780,7 @@ function buildHist(){
  SA.forEach(r=>{const k=`${r.work_date}|${r.shift}|${r.line}`,e=m[k]||(m[k]={id:k,date:r.work_date,shift:r.shift,line:r.line,st:{},_a:{}});
   e._a[r.area]=r;if(r.res&&r.res.out>0)e.st[r.area]={out:r.res.out,m:r.res.m,t:r.res.t,std:r.res.std}});
  HIST=Object.values(m).map(e=>{
-  const p=PLAN.find(x=>x.work_date===e.date&&+x.line===+e.line),g=a=>Object.assign({},(e._a[a]&&e._a[a].res&&e._a[a].res.stk)||{},(e._a[a]&&e._a[a].extra&&e._a[a].extra.sa)||{}),c=Object.assign(g('cooker'),(e._a.mixer&&e._a.mixer.extra&&e._a.mixer.extra.sa)||{}),o=g('oven');
+  const p=planRow(e.date,e.shift,+e.line),g=a=>Object.assign({},(e._a[a]&&e._a[a].res&&e._a[a].res.stk)||{},(e._a[a]&&e._a[a].extra&&e._a[a].extra.sa)||{}),c=Object.assign(g('cooker'),(e._a.mixer&&e._a.mixer.extra&&e._a.mixer.extra.sa)||{}),o=g('oven');
   const any=Object.values(e._a).find(r=>r.res&&r.res.sku);
   e.sku=p?p.sku:(any?any.res.sku:'');
   const pkr=e._a.pack,mo=(+e.line===1&&pkr&&pkr.res&&pkr.res.man)||null,mh=(+e.line===1&&pkr&&pkr.extra&&pkr.extra.man)||null;
@@ -784,10 +796,10 @@ function askOverwrite(what,when){return confirm(`Data ${what} untuk ${when} suda
 async function savePlan(){
  const msg=$('#planMsg');if(!guard(msg))return;
  if(!isAdmin()){msg.textContent='Hanya admin yang bisa mengisi rencana.';return}
- const man={};MAN.forEach(k=>{man[k]={tb:+D.manual[k].tb||0,mp:+D.mplan[k].mp||0}});man.area={};AST.forEach(k=>{man.area[k]=+D.mpArea[k]||0});
- if(PLAN.some(x=>x.work_date===D.actDate)&&!askOverwrite('rencana produksi',dl(D.actDate))){msg.textContent='Dibatalkan. Data lama tidak diubah.';return}
- const rows=[0,1].map(l=>({work_date:D.actDate,line:l+1,sku:SK(l).n,tgt_ctn:D.lines[l].tgtCtn||0,jam_kerja:D.jk,jam_istirahat:D.ji,manual:l===0?man:null,updated_at:new Date().toISOString()}));
- const {error}=await SB.from('day_plan').upsert(rows,{onConflict:'work_date,line'});
+ const man={};MAN.forEach(k=>{man[k]={tb:(+D.manual[k].ctn||0)*CTN/B20(),ctn:+D.manual[k].ctn||0,mp:+D.mplan[k].mp||0}});man.area={};AST.forEach(k=>{man.area[k]=+D.mpArea[k]||0});
+ if(PLAN.some(x=>x.work_date===D.actDate&&+(x.shift||1)===+D.actShift)&&!askOverwrite('rencana produksi',dl(D.actDate)+', shift '+D.actShift)){msg.textContent='Dibatalkan. Data lama tidak diubah.';return}
+ const rows=[0,1].map(l=>({work_date:D.actDate,shift:+D.actShift,line:l+1,sku:SK(l).n,tgt_ctn:D.lines[l].tgtCtn||0,jam_kerja:D.jk,jam_istirahat:D.ji,manual:l===0?man:null,updated_at:new Date().toISOString()}));
+ const {error}=await SB.from('day_plan').upsert(rows,{onConflict:'work_date,shift,line'});
  if(error){msg.textContent='Gagal menyimpan: '+error.message;toast('Gagal menyimpan: '+error.message,1);return}
  await loadHist();$('#planMsg').textContent=`Rencana ${D.actDate} tersimpan.`;toast(`Rencana ${D.actDate} tersimpan`);
 }
@@ -820,7 +832,7 @@ async function saveEnd(){
  await loadHist();$('#histMsg').textContent=`Hasil ${LB[A]} tersimpan (${D.actDate}, shift ${D.actShift}).`;toast(`Hasil ${LB[A]} tersimpan`);
 }
 async function loadHist(){
- const [a,b]=await Promise.all([SB.from('shift_area').select('work_date,shift,line,area,hadir_l,hadir_p,mesin,extra,res,updated_at').order('work_date',{ascending:false}).limit(4000),SB.from('day_plan').select('work_date,line,sku,tgt_ctn,jam_kerja,jam_istirahat,manual').order('work_date',{ascending:false}).limit(500)]);
+ const [a,b]=await Promise.all([SB.from('shift_area').select('work_date,shift,line,area,hadir_l,hadir_p,mesin,extra,res,updated_at').order('work_date',{ascending:false}).limit(4000),SB.from('day_plan').select('work_date,shift,line,sku,tgt_ctn,jam_kerja,jam_istirahat,manual').order('work_date',{ascending:false}).limit(500)]);
  if(a.error||b.error){histState='Gagal memuat data: '+(a.error||b.error).message;SA=[];PLAN=[];HIST=[];renderHist();return}
  SA=a.data;PLAN=b.data;buildHist();loadPlan();loadStart();loadAct();
  histState='Belum ada data histori. Isi hasil di akhir shift lalu simpan.';
