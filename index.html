@@ -281,7 +281,9 @@ input,select,button{font-size:16px}
 </nav>
 
 <section class="tab" data-t="ringkas">
+ <div class="row" id="realF" style="margin:4px 0 8px;align-items:flex-end"></div>
  <div class="kpis" id="kpis"></div>
+ <div class="kpis" id="real"></div>
  <div id="flow"></div>
  <div class="panel"><h2>Rekomendasi</h2><ul class="ins" id="ins"></ul><div id="warn"></div></div>
 </section>
@@ -701,6 +703,43 @@ function loadAct(){
  });
  const pk=saRow(0,'pack'),mo=pk&&pk.res&&pk.res.man||{};MAN.forEach(k=>{D.manO[k]=+mo[k]||0});
 }
+function realCtx(){const d=D.actDate,sh=D.realShift==='all'?'all':String(D.actShift),cur=true;
+ const p1=PLAN.find(x=>x.work_date===d&&+x.line===1),pm=p1&&p1.manual;
+ const tg=[1,2].map(l=>{if(cur)return +D.lines[l-1].tgtCtn||0;const p=PLAN.find(x=>x.work_date===d&&+x.line===l);return p?+p.tgt_ctn||0:0});
+ const ar=s=>cur?(+D.mpArea[s]||0):(pm&&pm.area?+pm.area[s]||0:0);
+ const mp=k=>cur?(+D.mplan[k].mp||0):((pm&&pm[k]?+pm[k].mp:0)||(k==='bucket'?15:0));
+ return {d,sh,tg,ar,mp,shifts:sh==='all'?[1,2,3]:[+sh]}}
+function mpTot(){
+ const X=realCtx();let need=0,have=0,nf=0,nt=0;
+ X.shifts.forEach(sh=>{
+  const R=(l,a)=>SA.find(e=>e.work_date===X.d&&+e.shift===sh&&+e.line===l+1&&e.area===a);
+  let any=false,n1=0,h1=0,f1=0,t1=0;
+  AST.forEach(s=>{t1++;const per=[0,1].map(l=>R(l,s));
+   if(!per.some(r=>r&&(r.hadir_l!=null||r.mesin!=null)))return;f1++;any=true;
+   let n=0,h=0;per.forEach(r=>{const m=r?+r.mesin||0:0,x=needOf(s,m);n+=x.o+x.a;h+=r?(+r.hadir_l||0)+(+r.hadir_p||0):0});
+   const adm=X.ar(s);n1+=adm>0?adm:n;h1+=h});
+  t1++;const pk=R(0,'pack'),mh=pk&&pk.extra&&pk.extra.man;
+  if(mh){f1++;any=true;n1+=MAN.reduce((a,k)=>a+X.mp(k),0);h1+=MAN.reduce((a,k)=>a+(+mh[k]||0),0)}
+  if(any){need+=n1;have+=h1;nf+=f1;nt+=t1}});
+ return {need,have,nf,nt}}
+function mpTotCur(){const b=D.realShift;D.realShift=String(D.actShift);try{return mpTot()}finally{D.realShift=b}}
+function outReal(){
+ const X=realCtx();
+ const L=[0,1].map(l=>{const rows=SA.filter(e=>e.work_date===X.d&&+e.line===l+1&&e.area==='pack'&&e.res&&e.res.out>0&&X.shifts.includes(+e.shift));
+  const tg=X.sh==='all'?X.tg[l]:X.tg[l]/3;
+  return {l,tg,act:rows.reduce((t,e)=>t+e.res.out,0)/CTN,sh:new Set(rows.map(e=>+e.shift)).size}});
+ return {L,tg:L.reduce((t,x)=>t+x.tg,0),act:L.reduce((t,x)=>t+x.act,0)}}
+function renderReal(){
+ const el=$('#real');if(!el)return;const X=realCtx();
+ const fe=$('#realF');if(fe&&!fe.contains(document.activeElement))fe.innerHTML=`<label class="f"><span>Tanggal</span><input type="date" data-rf="d" value="${X.d}"></label><label class="f"><span>Shift</span><select data-rf="s"><option value="all"${X.sh==='all'?' selected':''}>Semua shift</option>${[1,2,3].map(n=>`<option value="${n}"${String(X.sh)===String(n)?' selected':''}>Shift ${n}</option>`).join('')}</select></label>`;
+ const o=outReal(),m=mpTot(),po=o.tg>0?o.act/o.tg*100:null,pm=m.need>0?m.have/m.need*100:null;
+ const cls=(v,lo)=>v==null?'':v>=lo?'good':'bad';
+ const per=X.sh==='all'?'hari':'shift '+X.sh,ttl=dl(X.d)+' · '+(X.sh==='all'?'semua shift':'shift '+X.sh);
+ el.innerHTML=`<div class="kpi k1"><i class="ki"><svg class="ti" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 8l-9-5-9 5v8l9 5 9-5zM3 8l9 5 9-5M12 13v8"/></svg></i><small>Output aktual vs target ${per}</small><b class="${cls(po,90)}">${po==null?'-':fmt(po,0)+'%'}</b><div class="kbar"><i class="${po!=null&&po<90?'x':''}" style="width:${Math.max(0,Math.min(100,po||0))}%"></i></div><span class="s">${o.tg>0?`${fmt(o.act)} dari ${fmt(o.tg)} karton`:(o.act>0?`${fmt(o.act)} karton. Target belum diisi admin`:'Belum ada data. Target belum diisi admin')}${o.L.map(x=>x.tg>0||x.act>0?`<br>Line ${x.l+1}: ${fmt(x.act)} / ${fmt(x.tg)} ctn${x.tg>0?' ('+fmt(x.act/x.tg*100,0)+'%)':''}`:'').join('')}</span></div>
+ <div class="kpi k3"><i class="ki"><svg class="ti" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6M17 11a3 3 0 100-6M21 20c0-2.6-1.7-4.8-4-5.6"/></svg></i><small>Kehadiran man power · ${X.sh==='all'?'semua shift':'shift '+X.sh}</small><b class="${cls(pm,100)}">${pm==null?'-':fmt(pm,0)+'%'}</b><div class="kbar"><i class="${pm!=null&&pm<100?'x':''}" style="width:${Math.max(0,Math.min(100,pm||0))}%"></i></div><span class="s">${m.nf?`Hadir ${fmt(m.have)} dari target ${fmt(m.need)} orang`:'Belum ada absensi diisi'}${m.nf&&m.nf<m.nt?`<br>${m.nf} dari ${m.nt} isian area sudah terisi`:''}</span></div>`}
+document.addEventListener('change',e=>{const t=e.target;if(!t.dataset||!t.dataset.rf)return;
+ if(t.dataset.rf==='d'){if(!t.value)return;D.actDate=t.value}else{D.realShift=t.value;if(t.value!=='all')D.actShift=+t.value}
+ loadPlan();loadStart();loadAct();buildAll();recalc()});
 function renderMP(){
  const el=$('#mpOut');if(!el)return;
  let tn=0,th=0,rows2='';
@@ -711,10 +750,10 @@ function renderMP(){
   per.forEach(r=>{const m=r?+r.mesin||0:0;ms.push(m);const n=needOf(s,m);no+=n.o;na+=n.a;hl+=r?+r.hadir_l||0:0;hp+=r?+r.hadir_p||0:0});
   const adm=+D.mpArea[s]||0,need=adm>0?adm:no+na,have=hl+hp,d=have-need;tn+=need;th+=have;
   const mine=!isAdmin()&&ME&&ME.area===s;
-  return `<tr${mine?' class="mine"':''}><td class="ttl">${LB[s]}${mine?' <small class="mut">(area Anda)</small>':''}</td><td data-l="Mesin jalan L1 / L2">${ms.map(x=>fmt(x)).join(' / ')}</td><td data-l="Kebutuhan">${adm>0?`<b>${need}</b> orang <small class="mut">(rencana admin)</small>`:`${no} L + ${na} L/P = <b>${need}</b>`}</td><td data-l="Hadir">${hl} L + ${hp} P = <b>${have}</b></td><td data-l="Selisih">${filled?`<span class="lbv ${d<0?'hi':'lo'}">${d>0?'+':''}${d}</span>`:'-'}</td><td data-l="Status">${filled?(d<0?'Kurang orang':(adm<=0&&hl<no)?'Kurang L':'Cukup'):'Belum diisi'}</td></tr>`}).join('');
+  return `<tr${mine?' class="mine"':''}><td class="ttl">${LB[s]}${mine?' <small class="mut">(area Anda)</small>':''}</td><td data-l="Mesin jalan L1 / L2">${ms.map(x=>fmt(x)).join(' / ')}</td><td data-l="Kebutuhan">${adm>0?`<b>${need}</b> orang <small class="mut">(rencana admin)</small>`:`${no} L + ${na} L/P = <b>${need}</b>`}</td><td data-l="Hadir">${hl} L + ${hp} P = <b>${have}</b>${filled&&need>0?` <small class="mut">(${fmt(have/need*100,0)}%)</small>`:''}</td><td data-l="Selisih">${filled?`<span class="lbv ${d<0?'hi':'lo'}">${d>0?'+':''}${d}</span>`:'-'}</td><td data-l="Status">${filled?(d<0?'Kurang orang':(adm<=0&&hl<no)?'Kurang L':'Cukup'):'Belum diisi'}</td></tr>`}).join('');
  {const pk=saRow(0,'pack'),mh=pk&&pk.extra&&pk.extra.man||{};const need=MAN.reduce((a,k)=>a+(+D.mplan[k].mp||0),0),have=MAN.reduce((a,k)=>a+(+mh[k]||0),0),filled=!!pk&&pk.extra&&pk.extra.man,d=have-need;tn+=need;th+=have;
   rows2=`<tr><td class="ttl">Manual <small class="mut">(bucket, pouch, pcsan)</small></td><td data-l="Mesin jalan L1 / L2">-</td><td data-l="Kebutuhan"><b>${need}</b> orang</td><td data-l="Hadir"><b>${have}</b> orang</td><td data-l="Selisih">${filled?`<span class="lbv ${d<0?'hi':'lo'}">${d>0?'+':''}${d}</span>`:'-'}</td><td data-l="Status">${filled?(d<0?'Kurang orang':'Cukup'):'Belum diisi'}</td></tr>`}
- el.innerHTML=`<div class="tw"><table class="lt mpt"><thead><tr><th>Area</th><th>Mesin jalan<br>Line 1 / Line 2</th><th>Kebutuhan MP</th><th>Hadir</th><th>Selisih</th><th>Status</th></tr></thead><tbody>${rows}${rows2}<tr class="tot"><td class="ttl"><b>Total</b></td><td></td><td data-l="Kebutuhan"><b>${tn}</b></td><td data-l="Hadir"><b>${th}</b></td><td data-l="Selisih"><span class="lbv ${th-tn<0?'hi':'lo'}">${th-tn>0?'+':''}${th-tn}</span></td><td></td></tr></tbody></table></div>`;
+ el.innerHTML=`<div class="tw"><table class="lt mpt"><thead><tr><th>Area</th><th>Mesin jalan<br>Line 1 / Line 2</th><th>Kebutuhan MP</th><th>Hadir</th><th>Selisih</th><th>Status</th></tr></thead><tbody>${rows}${rows2}<tr class="tot"><td class="ttl"><b>Total</b></td><td></td><td data-l="Kebutuhan"><b>${tn}</b></td><td data-l="Hadir"><b>${th}</b></td><td data-l="Selisih"><span class="lbv ${th-tn<0?'hi':'lo'}">${th-tn>0?'+':''}${th-tn}</span></td><td>${(()=>{const t=mpTotCur();return t.need>0&&t.nf?`Kehadiran <b>${fmt(t.have/t.need*100,0)}%</b>`:''})()}</td></tr></tbody></table></div>`;
 }
 let HIST=[],DB=null,histState='Memuat histori…';
 function histAvg(sku,s){let o=0,mt=0,sd=0,n=0,mn=1e9,mx=0;
@@ -1031,7 +1070,7 @@ function render(C,M,ev,N,plan,reasons,warn){
  let kg=ev.manualPcs*20/1000;D.lines.forEach((L,l)=>{const x=ev.Ls[l];if(x.on)kg+=x.packOut*x.caps.Heff*SK(l).g/1000});
  const needL=ST.reduce((a,s)=>a+N[s].only,0),needA=ST.reduce((a,s)=>a+N[s].any,0);
  const hL=ST.reduce((a,s)=>a+D.hadir[s].L,0),hP=ST.reduce((a,s)=>a+D.hadir[s].P,0);
- renderSummary(C,M,ev,N,plan,reasons,kg,needL+needA,hL+hP);
+ renderSummary(C,M,ev,N,plan,reasons,kg,needL+needA,hL+hP);renderReal();
  // line cards
  let h='';
  D.lines.forEach((L,l)=>{
